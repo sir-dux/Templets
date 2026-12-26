@@ -9,21 +9,25 @@ This prototype applies structured local workflow concepts (typed blocks, permiss
 
 - [`project_record/agent_system.py`](../project_record/agent_system.py) — Core block store, permission profile, hard command denylist, secret redaction, dynamic resource monitor, concurrency scaler, dependency-aware task scheduler, local repository indexer, controlled execution runner, and agent context renderer.
 - [`project_record/agent_cli.py`](../project_record/agent_cli.py) — Command-line interface for inspecting resources, profiles, indexes, schedules, contexts, and explicitly approved single commands.
-- [`tests/test_agent_system.py`](../tests/test_agent_system.py) — Unit tests covering denylist precedence, alignment gates, secret redaction, automatic throttling, dependency scheduling, controlled execution, indexing, and CLI commands.
+- [`project_record/terminal.py`](../project_record/terminal.py) — Interactive block terminal and unified dispatcher with approval prompts, resource checks, and recorded session blocks.
+- [`tests/test_agent_system.py`](../tests/test_agent_system.py) — Unit tests covering denylist precedence, immutable permissions, alignment gates, secret redaction, session-step and output limits, automatic throttling, dependency scheduling, indexing, and CLI commands.
+- [`tests/test_terminal.py`](../tests/test_terminal.py) — Unit tests for built-in commands, approval/edit/reject flows, step limits, safe logging, and the compiled bundle.
 - [`docs/examples/agent-tasks.example.json`](examples/agent-tasks.example.json) — Illustrative task queue JSON.
-
-Existing files (`project_record/store.py`, `project_record/cli.py`, `project_record/alignment.py`, `project_record/alignment_cli.py`, `tests/test_store.py`, `tests/test_alignment.py`, `pyproject.toml`, `README.md`, and `docs/source-pasted-text-1.md`) were left unchanged.
 
 ## Design Capabilities Overview
 
 | Capability | Design Pattern | This Prototype |
 | --- | --- | --- |
-| Interaction unit | Typed terminal blocks attached as context | Immutable `AgentBlock` JSONL entries (`SessionStore`) preserving original wording |
+| Interaction unit | Typed terminal blocks attached as context | Append-only `AgentBlock` JSONL entries (`SessionStore`) preserving original wording |
 | Permissions | `always_ask`, `always_allow`, `agent_decides` plus command denylist | Same 3 modes, defaulting to `always_ask` for edits, shell commands, subagents, external requests, and history changes, with hard denylist and `AR-01`–`AR-12` precedence |
-| Resource automation | Cloud sandboxes and plan-level concurrency caps | Local CPU load, free memory, and free disk monitoring that automatically scales concurrency down, defers over-budget tasks, enforces timeouts, and caps output bytes |
+| Resource automation | Plan-level concurrency caps | Local CPU load, free memory, and free disk monitoring that scales concurrency down, defers over-budget tasks, enforces timeouts, caps retained output bytes, and limits each session to a configured number of blocks |
 | Parallel safety | Git worktree isolation | Proposed `git worktree add` plans generated without running Git automatically |
 | Repository context | Local semantic indexing (not stored on remote servers) | Local, byte- and file-capped repository indexer (`index_repository` / `search_index`) with no network calls |
-| Secret handling | Built-in client redaction | Regex redaction for common credential patterns before writing output blocks |
+| Secret handling | Client redaction | Regex redaction for common credential patterns before recording commands and output blocks |
+
+The permission modes and denylist precedence are informed by Warp's public
+[permissions and profiles documentation](https://docs.warp.dev/agents/cli/permissions-and-profiles/).
+This is a limited design reference, not a claim of feature parity.
 
 ## Plain-Language Terms
 
@@ -31,6 +35,7 @@ Existing files (`project_record/store.py`, `project_record/cli.py`, `project_rec
 - **Effective concurrency:** The number of ready tasks allowed to run at the same time after checking current computer load and free memory/disk.
 - **Hard command denylist:** Commands routed straight to `gate_blocked` for human review even if a profile is set to `always_allow`.
 - **Append-oriented session log:** A JSONL file where each block is added as a new line so earlier blocks stay intact for review.
+- **Session-step budget:** A limit on the number of blocks recorded in one session; the default is 50.
 
 ## Quick Start
 
@@ -56,6 +61,9 @@ python3 -m project_record.agent_cli schedule-demo
 # Render unified AI-agent context (AR-01..AR-12, profile, live resources)
 python3 -m project_record.agent_cli context
 
+# Start the interactive local terminal
+python3 -m project_record.terminal
+
 # Execute one explicitly approved command with safety caps and session logging
 python3 -m project_record.agent_cli run "python3 -m unittest discover -s tests -v" \
   --approver "Named administrator" \
@@ -66,8 +74,11 @@ python3 -m project_record.agent_cli run "python3 -m unittest discover -s tests -
 ## Practical Boundaries and Limitations
 
 - **Not authentication or permission enforcement:** Passing `--approver` and `--method` records operator-supplied text; it does not verify human identity or replace operating-system access controls.
-- **Local-only:** No LLM provider, network client, MCP server, or web UI is included. Choose and approve those separately if needed.
+- **Local-only:** The core module has no LLM provider, network client, or MCP server. The separate local dashboard is read-only and does not execute commands.
+- **Denylist limits:** The pattern-based denylist covers selected command forms; it is not a general-purpose sandbox or a substitute for human review and operating-system controls.
 - **Memory reading:** Free memory is read from `/proc/meminfo` on Linux. On other operating systems, memory reports as unavailable (`null`) and concurrency relies on CPU load and disk checks.
+- **Output capture:** POSIX execution reads and discards excess output while retaining only the configured byte limit. The Windows subprocess fallback truncates after capture, so its temporary memory use can exceed that limit.
+- **Terminal approval:** The interactive terminal asks for operator approval before a command runs under the default profile. Approval attribution is text supplied by the operator, not verified identity.
 - **Pending governance items:** `AR-01`–`AR-12` approval, `A`–`F` definitions, the designated human approver, and release approval remain pending administrator review.
 
 ## Administrative Tasks Requiring Action

@@ -549,6 +549,7 @@ def _run_bounded_process(
                     truncated = True
     finally:
         selector.close()
+        process.stdout.close()
 
     process.wait()
     return output.decode("utf-8", errors="replace"), (

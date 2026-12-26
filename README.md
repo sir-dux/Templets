@@ -91,11 +91,12 @@ Local agent system and dashboard:
 python3 -m project_record.agent_cli resources
 python3 -m project_record.agent_cli schedule docs/examples/agent-tasks.example.json
 python3 -m project_record.dashboard --port 8765
+python3 -m project_record.terminal
 ```
 
 See [docs/agent-system.md](docs/agent-system.md) for resource automation and
-execution gates, and [docs/dashboard.md](docs/dashboard.md) for the read-only
-local dashboard (`http://127.0.0.1:8765`).
+execution gates and the interactive terminal, and [docs/dashboard.md](docs/dashboard.md)
+for the read-only local dashboard (`http://127.0.0.1:8765`).
 
 Use `--store path/to/records.jsonl` before a subcommand to select another history file.
 Run tests with:

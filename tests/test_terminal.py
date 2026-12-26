@@ -5,12 +5,20 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
+from project_record.agent_system import ResourceBudget
 from project_record.terminal import BlockTerminal, dispatch_main
 from scripts.build_bundle import build_bundle
 
 
 class TerminalTests(unittest.TestCase):
-    def _make_terminal(self, inputs: list[str], *, root: str | Path = ".", session_log: str | Path | None = None):
+    def _make_terminal(
+        self,
+        inputs: list[str],
+        *,
+        root: str | Path = ".",
+        session_log: str | Path | None = None,
+        budget: ResourceBudget = ResourceBudget(),
+    ):
         answers = iter(inputs)
         outputs: list[str] = []
 
@@ -19,6 +27,7 @@ class TerminalTests(unittest.TestCase):
 
         term = BlockTerminal(
             repo_root=root,
+            budget=budget,
             session_log=session_log,
             input_fn=fake_input,
             output_fn=outputs.append,
@@ -67,6 +76,36 @@ class TerminalTests(unittest.TestCase):
         term, outputs = self._make_terminal(["e", "rm -rf dangerous_dir"])
         term.handle_line("python3 -c \"print('safe')\"")
         self.assertIn("BLOCKED", "\n".join(outputs))
+
+    def test_deferred_command_is_not_logged_as_executed(self):
+        term, outputs = self._make_terminal(
+            ["a", "Administrator", "Interactive review"],
+            budget=ResourceBudget(min_free_disk_mb=1_000_000_000.0),
+        )
+        term.handle_line("python3 -c \"print('should-not-run')\"")
+        self.assertEqual(term.memory_blocks[-1]["kind"], "review")
+        self.assertEqual(term.memory_blocks[-1]["status"], "deferred_resource_budget")
+        self.assertIn("Not executed", "\n".join(outputs))
+
+    def test_session_budget_prevents_command_execution(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            marker = Path(temp_dir) / "executed"
+            term, outputs = self._make_terminal(
+                ["a", "Administrator", "Interactive review"],
+                root=temp_dir,
+                budget=ResourceBudget(max_steps_per_session=1),
+            )
+            term.handle_line(
+                f"python3 -c \"from pathlib import Path; Path('{marker}').touch()\""
+            )
+            self.assertFalse(marker.exists())
+            self.assertIn("step budget exhausted", "\n".join(outputs))
+
+    def test_memory_session_redacts_secrets_from_command_blocks(self):
+        term, _ = self._make_terminal(["a", "Administrator", "Interactive review"])
+        secret = "token=SecretValueShouldNotPersist"
+        term.handle_line(f"python3 -c \"print('safe')\" {secret}")
+        self.assertNotIn(secret, json.dumps(term.memory_blocks))
 
     def test_dispatch_main_help_and_build_bundle(self):
         buf = io.StringIO()

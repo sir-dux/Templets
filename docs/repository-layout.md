@@ -15,6 +15,7 @@ project_record/
   cli.py
   dashboard.py
   store.py
+  terminal.py
 docs/
   architecture.md
   modules.md
@@ -52,6 +53,7 @@ tests/
   test_agent_system.py
   test_alignment.py
   test_dashboard.py
+  test_terminal.py
   test_store.py
 ```
 

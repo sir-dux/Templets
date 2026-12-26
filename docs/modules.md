@@ -29,7 +29,8 @@ The following module areas are listed as placeholders. Specific modules, their p
 | Alignment CLI module | Implemented prototype — pending review | Inspects rules, checks text, evaluates JSON input, and only persists records when explicitly requested. |
 | Agent system module | Implemented prototype — pending review | Provides append-oriented session blocks, permission profiles, hard command denylist, resource budgeting, dependency-aware scheduling, local indexing, and controlled single-command execution. |
 | Agent CLI module | Implemented prototype — pending review | Exposes `resources`, `profile`, `index`, `plan-task`, `schedule`, `schedule-demo`, `run`, and `context` commands. |
-| Local dashboard module | Implemented prototype — pending review | Read-only loopback web interface (`127.0.0.1`) displaying resources, scheduled tasks, action-gate checks, rules, and local repository search. |
+| Local dashboard module | Implemented prototype — pending review | Read-only loopback web interface (`127.0.0.1` or `localhost`) displaying resources, scheduled tasks, action-gate checks, rules, and local repository search. IPv6 loopback is not supported by the current server class. |
+| Interactive terminal module | Implemented prototype — pending review | Interactive command interface with approval prompts, session blocks, resource checks, and a dispatcher for record, alignment, agent, and dashboard commands. |
 
 ### Inter-module relationships
 

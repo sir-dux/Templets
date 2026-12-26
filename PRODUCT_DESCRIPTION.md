@@ -155,16 +155,17 @@ project-record = "project_record.cli:main"
 alignment-cli = "project_record.alignment_cli:main"
 agent-cli = "project_record.agent_cli:main"
 agent-dashboard = "project_record.dashboard:main"
+templets-terminal = "project_record.terminal:dispatch_main"
 ```
 
-No dependencies are declared (dependency-free prototypes). Four console script entry
-points are registered: `project-record`, `alignment-cli`, `agent-cli`, and
-`agent-dashboard`.
+No dependencies are declared (dependency-free prototypes). Five console script entry
+points are registered: `project-record`, `alignment-cli`, `agent-cli`,
+`agent-dashboard`, and `templets-terminal`.
 
 ## 7. Tests
 
-**Files:** `tests/test_store.py`, `tests/test_alignment.py`, `tests/test_agent_system.py`, and `tests/test_dashboard.py`  
-**Framework:** Python standard-library `unittest` (34 tests)
+**Files:** `tests/test_store.py`, `tests/test_alignment.py`, `tests/test_agent_system.py`, `tests/test_dashboard.py`, and `tests/test_terminal.py`  
+**Framework:** Python standard-library `unittest` (45 tests)
 
 | Test | What it verifies |
 | --- | --- |
@@ -174,8 +175,9 @@ points are registered: `project-record`, `alignment-cli`, `agent-cli`, and
 | `test_decision_approval_is_recorded` | Approval records status, approver, method, and date correctly. |
 | Approval guard tests | Prevent generic approval updates, approval of non-decisions, and decisions created in an approved state. |
 | Alignment tests | Check source-order rules, unresolved taxonomies, text safeguards, review packets, persistence, CLI behavior, and public exports. |
-| Agent system tests | Check denylist precedence, alignment gates, secret redaction, automatic concurrency throttling, dependency scheduling, controlled execution caps, local indexing, worktree plans, and CLI commands. |
-| Dashboard tests | Check readable dates, loopback-only binding, HTML design elements, overview/index APIs, and action evaluation error handling. |
+| Agent system tests | Check denylist precedence, immutable permissions, alignment gates, secret redaction, session-step and output limits, automatic concurrency throttling, dependency scheduling, local indexing, worktree plans, and CLI commands. |
+| Dashboard tests | Check readable dates, loopback-only binding, absence of external font requests, HTML design elements, overview/index APIs, and action evaluation error handling. |
+| Terminal tests | Check built-in commands, approval/edit/reject flows, denylist rechecks, session limits, secret redaction, and the compiled bundle. |
 
 **Test command:**
 
@@ -361,12 +363,12 @@ Do not treat these placeholder items as resolved until the designated human appr
 | Attribute | Value |
 | --- | --- |
 | Language | Python 3.10+ |
-| Dependencies | None (standard library only: `argparse`, `json`, `pathlib`, `datetime`, `typing`, `uuid`, `unittest`, `tempfile`) |
+| Dependencies | No third-party dependencies (Python standard library only) |
 | Data format | JSON Lines (JSONL), one JSON object per line |
 | Storage | Append-only file; immutable events with UUID4 IDs and UTC timestamps |
-| Package structure | Single package `project_record` with record-store, alignment-review, agent-system, and local-dashboard modules |
-| Entry points | `project-record` → `project_record.cli:main`; `alignment-cli` → `project_record.alignment_cli:main`; `agent-cli` → `project_record.agent_cli:main`; `agent-dashboard` → `project_record.dashboard:main` |
-| Test framework | `unittest` (34 tests) |
+| Package structure | Single package `project_record` with record-store, alignment-review, agent-system, local-dashboard, and interactive-terminal modules |
+| Entry points | `project-record` → `project_record.cli:main`; `alignment-cli` → `project_record.alignment_cli:main`; `agent-cli` → `project_record.agent_cli:main`; `agent-dashboard` → `project_record.dashboard:main`; `templets-terminal` → `project_record.terminal:dispatch_main` |
+| Test framework | `unittest` (45 tests) |
 | Schemas | 4 draft-07 JSON schemas (unapproved) |
 | Documentation | 22 Markdown documents in `docs/` + `README.md` + `PRODUCT_DESCRIPTION.md` |
 
@@ -410,4 +412,4 @@ Use `--store /path/to/records.jsonl` before any subcommand to select a different
 - **No technology stack selected:** All architecture, configuration, and infrastructure details are pending administrator supply.
 - **No code generation:** Application code generation is explicitly out of scope until the approval gate is defined and satisfied.
 - **Approval boundaries:** Alignment findings are advisory; proposed rules remain pending review.
-- **Test suite:** 34 standard-library `unittest` cases cover the record store, alignment prototype, local agent system, and read-only dashboard.
+- **Test suite:** 45 standard-library `unittest` cases cover the record store, alignment prototype, local agent system, interactive terminal, and read-only dashboard.

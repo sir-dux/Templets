@@ -40,6 +40,7 @@ from .agent_system import (
     index_repository,
     load_tasks_from_json,
     render_agent_system_context,
+    redact_secrets,
     run_approved_command,
     schedule_tasks,
     search_index,
@@ -108,9 +109,12 @@ class BlockTerminal:
                 source=source,
                 status=status,
                 metadata=metadata or {},
+                max_steps=self.budget.max_steps_per_session,
             )
             data = asdict(blk)
         else:
+            if len(self.memory_blocks) >= self.budget.max_steps_per_session:
+                raise ValueError("session step budget exhausted")
             data = {
                 "block_id": str(uuid4()),
                 "session_id": self.session_id,
@@ -123,6 +127,20 @@ class BlockTerminal:
             }
         self.memory_blocks.append(data)
         return data
+
+    def _record_command_review(
+        self,
+        command: str,
+        status: str,
+        *,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        clean_command, redactions = redact_secrets(command)
+        details = dict(metadata or {})
+        details["redacted_pattern_types"] = redactions
+        return self._record(
+            "review", clean_command, status=status, metadata=details
+        )
 
     def _blocks(self) -> list[dict[str, Any]]:
         return self.store.read_blocks() if self.store is not None else list(self.memory_blocks)
@@ -274,10 +292,9 @@ class BlockTerminal:
         while True:
             evaluation = evaluate_action("shell_command", current, profile=self.profile)
             if evaluation.decision == "gate_blocked":
-                self._record(
-                    "review",
+                self._record_command_review(
                     current,
-                    status="gate_blocked",
+                    "gate_blocked",
                     metadata={"findings": evaluation.findings},
                 )
                 self.output_fn("BLOCKED — Human administrator review required before execution.")
@@ -290,12 +307,14 @@ class BlockTerminal:
                 try:
                     choice = self.input_fn("[a]pprove / [e]dit / [r]eject > ").strip().lower()
                 except EOFError:
-                    self._record("review", current, status="awaiting_human_approval")
+                    self._record_command_review(
+                        current, "awaiting_human_approval"
+                    )
                     self.output_fn("No interactive input; command kept unexecuted.")
                     return True
 
                 if choice in {"r", "reject", "n", "no"}:
-                    self._record("review", current, status="rejected_by_operator")
+                    self._record_command_review(current, "rejected_by_operator")
                     self.output_fn("Command rejected and not executed.")
                     return True
                 if choice in {"e", "edit"}:
@@ -326,12 +345,30 @@ class BlockTerminal:
                     except EOFError:
                         method = ""
                 if not approver or not method:
-                    self._record("review", current, status="awaiting_human_approval")
+                    self._record_command_review(
+                        current, "awaiting_human_approval"
+                    )
                     self.output_fn("Approver name and approval method are required; cancelled.")
                     return True
             else:
                 approver = self.approver or "profile_allow"
                 method = self.approval_method or f"profile:{evaluation.profile_mode}"
+
+            if self.store is not None:
+                try:
+                    self.store.ensure_capacity(
+                        3, max_steps=self.budget.max_steps_per_session
+                    )
+                except ValueError as exc:
+                    if str(exc) != "session step budget exhausted":
+                        raise
+                    self.output_fn("Session step budget exhausted; command not executed.")
+                    return True
+            elif (
+                len(self.memory_blocks) + 2 > self.budget.max_steps_per_session
+            ):
+                self.output_fn("Session step budget exhausted; command not executed.")
+                return True
 
             result = run_approved_command(
                 current,
@@ -343,8 +380,22 @@ class BlockTerminal:
                 budget=self.budget,
                 session_store=self.store,
             )
+            if not result.get("executed"):
+                self._record_command_review(
+                    current,
+                    result.get("status", "not_executed"),
+                    metadata={"notice": result.get("notice", "")},
+                )
+                self.output_fn(f"Not executed ({result.get('status')}): {result.get('notice')}")
+                return True
             if self.store is None:
-                self._record("command", current, status="approved_for_execution")
+                clean_command, command_redactions = redact_secrets(current)
+                self._record(
+                    "command",
+                    clean_command,
+                    status="approved_for_execution",
+                    metadata={"redacted_pattern_types": command_redactions},
+                )
                 self._record(
                     "output",
                     result.get("output", ""),
@@ -355,9 +406,6 @@ class BlockTerminal:
                         "redacted_pattern_types": result.get("redacted_pattern_types"),
                     },
                 )
-            if not result.get("executed"):
-                self.output_fn(f"Not executed ({result.get('status')}): {result.get('notice')}")
-                return True
             if result.get("output"):
                 self.output_fn(result["output"].rstrip("\n"))
             self.output_fn(

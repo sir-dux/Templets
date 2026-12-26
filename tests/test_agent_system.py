@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from types import MappingProxyType
 
 from project_record.agent_cli import main as agent_cli_main
 from project_record.agent_system import (
@@ -69,8 +70,7 @@ class AgentSystemTests(unittest.TestCase):
         profile = AgentProfile(name="immutable", permissions=permissions)
         permissions["shell_command"] = "always_allow"
         self.assertEqual(profile.mode_for("shell_command"), "always_ask")
-        with self.assertRaises(TypeError):
-            profile.permissions["shell_command"] = "always_allow"
+        self.assertIsInstance(profile.permissions, MappingProxyType)
         self.assertEqual(profile.to_dict()["permissions"]["shell_command"], "always_ask")
 
     def test_alignment_gate_blocks_role_override_and_history_tampering(self):
