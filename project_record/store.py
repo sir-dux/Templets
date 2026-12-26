@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable
+from typing import Any, Iterable
 from uuid import uuid4
 
 
@@ -27,14 +27,14 @@ class RecordStore:
     def _now() -> str:
         return datetime.now(timezone.utc).isoformat()
 
-    def append(self, event: dict) -> dict:
+    def append(self, event: dict[str, Any]) -> dict[str, Any]:
         event = {**event, "event_id": str(uuid4()), "event_timestamp": self._now()}
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
         return event
 
-    def read_events(self) -> list[dict]:
-        events = []
+    def read_events(self) -> list[dict[str, Any]]:
+        events: list[dict[str, Any]] = []
         with self.path.open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
                 if not line.strip():
@@ -47,8 +47,8 @@ class RecordStore:
                     ) from exc
         return events
 
-    def records(self) -> list[dict]:
-        records: dict[str, dict] = {}
+    def records(self) -> list[dict[str, Any]]:
+        records: dict[str, dict[str, Any]] = {}
         next_position: dict[str, int] = {}
         for event in self.read_events():
             record_type = event.get("record_type")
@@ -94,7 +94,7 @@ class RecordStore:
         status: str = "supplied",
         related_ids: Iterable[str] = (),
         evidence: Iterable[str] = (),
-    ) -> dict:
+    ) -> dict[str, Any]:
         if not original_wording.strip():
             raise ValueError("Original wording cannot be empty")
         if tag is not None and tag not in VALID_TAGS:
@@ -145,7 +145,7 @@ class RecordStore:
         conflicts: Iterable[str] = (),
         verification_method: str = "",
         evidence: Iterable[str] = (),
-    ) -> dict:
+    ) -> dict[str, Any]:
         if not original_wording.strip():
             raise ValueError("Original wording cannot be empty")
         if status not in VALID_STATUSES["requirement"]:
@@ -187,7 +187,7 @@ class RecordStore:
         related_ids: Iterable[str] = (),
         reason: str = "",
         status: str = "open",
-    ) -> dict:
+    ) -> dict[str, Any]:
         if not question_text.strip():
             raise ValueError("Question text cannot be empty")
         if status not in VALID_STATUSES["question"]:
@@ -226,7 +226,7 @@ class RecordStore:
         dependencies: Iterable[str] = (),
         decision_owner: str = "unresolved",
         status: str = "proposed",
-    ) -> dict:
+    ) -> dict[str, Any]:
         if not decision_statement.strip():
             raise ValueError("Decision statement cannot be empty")
         if status != "proposed":
@@ -259,8 +259,8 @@ class RecordStore:
         return record
 
     def update_record(
-        self, record_id: str, changes: dict, *, reason: str = ""
-    ) -> dict:
+        self, record_id: str, changes: dict[str, Any], *, reason: str = ""
+    ) -> dict[str, Any]:
         records = {record["identifier"]: record for record in self.records()}
         if record_id not in records:
             raise ValueError(f"Unknown record: {record_id}")
@@ -301,8 +301,12 @@ class RecordStore:
         return self._append_update(record_id, record, changes, reason)
 
     def _append_update(
-        self, record_id: str, record: dict, changes: dict, reason: str
-    ) -> dict:
+        self,
+        record_id: str,
+        record: dict[str, Any],
+        changes: dict[str, Any],
+        reason: str,
+    ) -> dict[str, Any]:
         event = self.append(
             {
                 "action": "update",
@@ -330,7 +334,7 @@ class RecordStore:
         approver: str,
         method: str,
         date: str | None = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         if not approver.strip() or not method.strip():
             raise ValueError("Approver and approval method are required")
         records = {record["identifier"]: record for record in self.records()}
