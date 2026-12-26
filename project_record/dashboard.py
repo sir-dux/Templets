@@ -136,7 +136,7 @@ def build_overview_payload(repo_root: str | Path = ".") -> dict[str, Any]:
         "approval_status": "pending_human_review",
         "budget": asdict(DEFAULT_RESOURCE_BUDGET),
         "capacity": asdict(capacity),
-        "profile": asdict(DEFAULT_SAFE_PROFILE),
+        "profile": DEFAULT_SAFE_PROFILE.to_dict(),
         "denylist": [
             {"code": code, "guidance": guidance}
             for code, _pattern, guidance in DEFAULT_COMMAND_DENYLIST
@@ -172,9 +172,6 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Templets · Alignment &amp; Resource Agent Console</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #ffffff;
@@ -1132,8 +1129,8 @@ def create_server(
     port: int = 8765,
 ) -> ThreadingHTTPServer:
     """Create the local loopback HTTP server without starting the accept loop."""
-    if host not in {"127.0.0.1", "localhost", "::1"}:
-        raise ValueError("Dashboard server only binds to loopback hosts (127.0.0.1 / localhost / ::1).")
+    if host not in {"127.0.0.1", "localhost"}:
+        raise ValueError("Dashboard server only binds to loopback hosts (127.0.0.1 / localhost).")
     return ThreadingHTTPServer((host, port), make_handler(repo_root))
 
 

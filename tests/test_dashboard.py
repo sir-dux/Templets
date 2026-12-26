@@ -55,8 +55,9 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(format_readable_date("not-a-date"), "Pending date")
 
     def test_loopback_only_guard(self):
-        with self.assertRaises(ValueError):
-            create_server(self.repo_root, host="0.0.0.0", port=0)
+        for host in ("0.0.0.0", "::1"):
+            with self.subTest(host=host), self.assertRaises(ValueError):
+                create_server(self.repo_root, host=host, port=0)
 
     def test_overview_payload_and_api(self):
         payload = build_overview_payload(self.repo_root)
@@ -77,6 +78,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('id="themeBtn"', html)
         self.assertIn("z-index: 30;", html)
         self.assertIn("Advisory local review interface", html)
+        self.assertNotIn("fonts.googleapis.com", html)
+        self.assertNotIn("fonts.gstatic.com", html)
 
     def test_index_search_and_evaluate_api(self):
         status, body = self._get("/api/index?q=alignment")

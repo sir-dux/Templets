@@ -12,6 +12,7 @@ from project_record.agent_system import (
     ResourceBudget,
     ResourceSnapshot,
     SessionStore,
+    check_command_denylist,
     compute_safe_concurrency,
     evaluate_action,
     index_repository,
@@ -54,6 +55,23 @@ class AgentSystemTests(unittest.TestCase):
         self.assertEqual(result.decision, "gate_blocked")
         self.assertTrue(result.requires_human_approval)
         self.assertTrue(any(f["code"] == "denylist:destructive_rm" for f in result.findings))
+
+    def test_recursive_forced_rm_flags_are_blocked_when_separated(self):
+        for command in ("rm -r -f target", "rm --force --recursive target"):
+            with self.subTest(command=command):
+                findings = check_command_denylist(command)
+                self.assertTrue(
+                    any(f.code == "denylist:destructive_rm" for f in findings)
+                )
+
+    def test_permission_profile_copies_and_freezes_permissions(self):
+        permissions = {"shell_command": "always_ask"}
+        profile = AgentProfile(name="immutable", permissions=permissions)
+        permissions["shell_command"] = "always_allow"
+        self.assertEqual(profile.mode_for("shell_command"), "always_ask")
+        with self.assertRaises(TypeError):
+            profile.permissions["shell_command"] = "always_allow"
+        self.assertEqual(profile.to_dict()["permissions"]["shell_command"], "always_ask")
 
     def test_alignment_gate_blocks_role_override_and_history_tampering(self):
         result = evaluate_action(
@@ -178,8 +196,42 @@ class AgentSystemTests(unittest.TestCase):
             self.assertTrue(res["executed"])
             self.assertEqual(res["exit_code"], 0)
             self.assertTrue(res["truncated"])
+            self.assertLessEqual(len(res["output"].encode("utf-8")), 200)
             blocks = store.read_blocks()
             self.assertEqual([b["kind"] for b in blocks], ["command", "output", "resource_snapshot"])
+
+            secret = "token=SecretValueShouldNotPersist"
+            logged = run_approved_command(
+                f"python3 -c \"print('safe')\" {secret}",
+                approved=True,
+                approver="Administrator",
+                approval_method="Recorded review",
+                cwd=temp_dir,
+                session_store=store,
+            )
+            self.assertTrue(logged["executed"])
+            self.assertIn("kv_secret", logged["redacted_pattern_types"])
+            self.assertNotIn(secret, log_path.read_text(encoding="utf-8"))
+
+    def test_session_step_budget_is_enforced_before_execution(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            store = SessionStore(Path(temp_dir) / "session.jsonl")
+            store.append_block("plan", "existing", max_steps=1)
+            with self.assertRaisesRegex(ValueError, "step budget"):
+                store.append_block("summary", "over budget", max_steps=1)
+
+            marker = Path(temp_dir) / "executed"
+            with self.assertRaisesRegex(ValueError, "step budget"):
+                run_approved_command(
+                    f"python3 -c \"from pathlib import Path; Path('{marker}').touch()\"",
+                    approved=True,
+                    approver="Administrator",
+                    approval_method="Recorded review",
+                    cwd=temp_dir,
+                    budget=ResourceBudget(max_steps_per_session=3),
+                    session_store=store,
+                )
+            self.assertFalse(marker.exists())
 
     def test_repository_index_and_search_respect_ignores(self):
         with tempfile.TemporaryDirectory() as temp_dir:

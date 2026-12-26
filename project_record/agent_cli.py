@@ -146,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "profile":
         _print_json(
             {
-                "profile": asdict(DEFAULT_SAFE_PROFILE),
+                "profile": DEFAULT_SAFE_PROFILE.to_dict(),
                 "command_denylist": [
                     {"code": code, "guidance": guidance}
                     for code, _pattern, guidance in DEFAULT_COMMAND_DENYLIST

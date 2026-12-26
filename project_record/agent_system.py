@@ -29,12 +29,16 @@ from __future__ import annotations
 import json
 import os
 import re
+import selectors
 import shlex
 import shutil
+import signal
 import subprocess
+import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Iterable, Mapping
 from uuid import uuid4
 
@@ -86,11 +90,20 @@ DEFAULT_PERMISSION_MAP: dict[str, str] = {
     "modify_history": "always_ask",
 }
 
+DEFAULT_MAX_STEPS_PER_SESSION = 50
+
 # Hard command denylist rules evaluated regardless of profile mode.
 DEFAULT_COMMAND_DENYLIST: tuple[tuple[str, str, str], ...] = (
     (
         "destructive_rm",
-        r"\brm\s+-[a-zA-Z]*[rR][a-zA-Z]*[fF]\b|\brm\s+-[a-zA-Z]*[fF][a-zA-Z]*[rR]\b",
+        (
+            r"\brm\s+-[a-zA-Z]*[rR][a-zA-Z]*[fF]\b"
+            r"|\brm\s+-[a-zA-Z]*[fF][a-zA-Z]*[rR]\b"
+            r"|\brm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)"
+            r"\s+(?:-[a-zA-Z]*[fF][a-zA-Z]*|--force)\b"
+            r"|\brm\s+(?:-[a-zA-Z]*[fF][a-zA-Z]*|--force)"
+            r"\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b"
+        ),
         "Recursive forced deletion is blocked by the command denylist pending human review.",
     ),
     (
@@ -158,7 +171,7 @@ class AgentProfile:
     """Permission profile controlling action review gates."""
 
     name: str = "safe-default"
-    permissions: dict[str, str] = field(
+    permissions: Mapping[str, str] = field(
         default_factory=lambda: dict(DEFAULT_PERMISSION_MAP)
     )
     denylist_enabled: bool = True
@@ -173,11 +186,23 @@ class AgentProfile:
                 raise ValueError(f"Unsupported action type: {action!r}")
             if mode not in VALID_PERMISSION_MODES:
                 raise ValueError(f"Unsupported permission mode: {mode!r}")
+        object.__setattr__(
+            self, "permissions", MappingProxyType(dict(self.permissions))
+        )
 
     def mode_for(self, action_type: str) -> str:
         if action_type not in VALID_ACTION_TYPES:
             raise ValueError(f"Unsupported action type: {action_type!r}")
         return self.permissions.get(action_type, "always_ask")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "permissions": dict(self.permissions),
+            "denylist_enabled": self.denylist_enabled,
+            "require_alignment_check": self.require_alignment_check,
+            "require_human_for_edits": self.require_human_for_edits,
+        }
 
 
 DEFAULT_SAFE_PROFILE = AgentProfile()
@@ -253,8 +278,13 @@ class SessionStore:
         governance_category: str | None = None,
         related_block_ids: Iterable[str] = (),
         metadata: Mapping[str, Any] | None = None,
+        max_steps: int = DEFAULT_MAX_STEPS_PER_SESSION,
     ) -> AgentBlock:
+        if max_steps < 1:
+            raise ValueError("max_steps must be 1 or greater")
         existing = self.read_blocks()
+        if len(existing) >= max_steps:
+            raise ValueError("session step budget exhausted")
         next_pos = len(existing) + 1
         block = AgentBlock(
             block_id=str(uuid4()),
@@ -273,6 +303,19 @@ class SessionStore:
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(asdict(block), ensure_ascii=False, sort_keys=True) + "\n")
         return block
+
+    def ensure_capacity(
+        self,
+        additional_blocks: int,
+        *,
+        max_steps: int = DEFAULT_MAX_STEPS_PER_SESSION,
+    ) -> None:
+        if additional_blocks < 0:
+            raise ValueError("additional_blocks cannot be negative")
+        if max_steps < 1:
+            raise ValueError("max_steps must be 1 or greater")
+        if len(self.read_blocks()) + additional_blocks > max_steps:
+            raise ValueError("session step budget exhausted")
 
 
 def redact_secrets(text: str) -> tuple[str, list[str]]:
@@ -412,7 +455,7 @@ class ResourceBudget:
     min_free_memory_mb: float = 512.0
     command_timeout_seconds: float = 30.0
     max_output_bytes: int = 65536
-    max_steps_per_session: int = 50
+    max_steps_per_session: int = DEFAULT_MAX_STEPS_PER_SESSION
     max_index_files: int = 500
     max_index_file_bytes: int = 262144
 
@@ -425,9 +468,92 @@ class ResourceBudget:
             raise ValueError("command_timeout_seconds must be positive")
         if self.max_output_bytes < 128:
             raise ValueError("max_output_bytes must be at least 128")
+        if self.max_steps_per_session < 1:
+            raise ValueError("max_steps_per_session must be 1 or greater")
 
 
 DEFAULT_RESOURCE_BUDGET = ResourceBudget()
+
+
+def _run_bounded_process(
+    argv: list[str],
+    *,
+    cwd: str,
+    timeout_seconds: float,
+    max_output_bytes: int,
+) -> tuple[str, int | None, bool, bool]:
+    """Run a command while retaining at most the configured output bytes."""
+    if os.name == "nt":
+        try:
+            completed = subprocess.run(
+                argv,
+                cwd=cwd,
+                shell=False,
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds,
+                check=False,
+            )
+            raw_output = (completed.stdout or "") + (completed.stderr or "")
+            exit_code: int | None = completed.returncode
+            timed_out = False
+        except subprocess.TimeoutExpired as exc:
+            partial_out = exc.stdout if isinstance(exc.stdout, str) else ""
+            partial_err = exc.stderr if isinstance(exc.stderr, str) else ""
+            raw_output = partial_out + partial_err
+            exit_code = None
+            timed_out = True
+        encoded = raw_output.encode("utf-8", errors="replace")
+        truncated = len(encoded) > max_output_bytes
+        if truncated:
+            raw_output = encoded[:max_output_bytes].decode("utf-8", errors="ignore")
+        return raw_output, exit_code, timed_out, truncated
+
+    process = subprocess.Popen(
+        argv,
+        cwd=cwd,
+        shell=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+    assert process.stdout is not None
+    output = bytearray()
+    truncated = False
+    timed_out = False
+    deadline = time.monotonic() + timeout_seconds
+    selector = selectors.DefaultSelector()
+    selector.register(process.stdout, selectors.EVENT_READ)
+    pipe_open = True
+
+    try:
+        while pipe_open or process.poll() is None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 and not timed_out:
+                timed_out = True
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            wait_seconds = 0.05 if timed_out else min(max(remaining, 0.0), 0.05)
+            for key, _ in selector.select(timeout=wait_seconds):
+                chunk = os.read(key.fd, 8192)
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    pipe_open = False
+                    continue
+                available = max_output_bytes - len(output)
+                if available > 0:
+                    output.extend(chunk[:available])
+                if len(chunk) > available:
+                    truncated = True
+    finally:
+        selector.close()
+
+    process.wait()
+    return output.decode("utf-8", errors="replace"), (
+        None if timed_out else process.returncode
+    ), timed_out, truncated
 
 
 def _read_linux_memory_mb() -> tuple[float | None, float | None]:
@@ -746,43 +872,36 @@ def run_approved_command(
         raise ValueError("command cannot be empty")
 
     if session_store is not None:
+        session_store.ensure_capacity(3, max_steps=budget.max_steps_per_session)
+    clean_command, command_redactions = redact_secrets(command)
+    clean_approver, _ = redact_secrets(approver)
+    clean_method, _ = redact_secrets(approval_method)
+
+    if session_store is not None:
         cmd_block = session_store.append_block(
             "command",
-            command,
-            source=f"approved_by:{approver}",
+            clean_command,
+            source=f"approved_by:{clean_approver}",
             status="approved_for_execution",
-            metadata={"approval_method": approval_method, "cwd": str(Path(cwd).resolve())},
+            metadata={
+                "approval_method": clean_method,
+                "redacted_pattern_types": command_redactions,
+                "cwd": str(Path(cwd).resolve()),
+            },
+            max_steps=budget.max_steps_per_session,
         )
     else:
         cmd_block = None
 
-    try:
-        completed = subprocess.run(
-            argv,
-            cwd=str(Path(cwd).resolve()),
-            shell=False,
-            capture_output=True,
-            text=True,
-            timeout=budget.command_timeout_seconds,
-            check=False,
-        )
-        raw_out = (completed.stdout or "") + (completed.stderr or "")
-        exit_code: int | None = completed.returncode
-        timed_out = False
-    except subprocess.TimeoutExpired as exc:
-        partial_out = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
-        partial_err = (exc.stderr or "") if isinstance(exc.stderr, str) else ""
-        raw_out = partial_out + partial_err
-        exit_code = None
-        timed_out = True
+    raw_out, exit_code, timed_out, truncated = _run_bounded_process(
+        argv,
+        cwd=str(Path(cwd).resolve()),
+        timeout_seconds=budget.command_timeout_seconds,
+        max_output_bytes=budget.max_output_bytes,
+    )
 
-    truncated = False
-    encoded = raw_out.encode("utf-8", errors="replace")
-    if len(encoded) > budget.max_output_bytes:
-        raw_out = encoded[: budget.max_output_bytes].decode("utf-8", errors="ignore")
-        truncated = True
-
-    clean_out, redactions = redact_secrets(raw_out)
+    clean_out, output_redactions = redact_secrets(raw_out)
+    redactions = list(dict.fromkeys(command_redactions + output_redactions))
     snap_after = collect_resource_snapshot(cwd)
 
     if session_store is not None:
@@ -799,6 +918,7 @@ def run_approved_command(
                 "redacted_pattern_types": redactions,
                 "timeout_seconds": budget.command_timeout_seconds,
             },
+            max_steps=budget.max_steps_per_session,
         )
         session_store.append_block(
             "resource_snapshot",
@@ -806,6 +926,7 @@ def run_approved_command(
             source="resource_monitor",
             status="recorded",
             related_block_ids=related,
+            max_steps=budget.max_steps_per_session,
         )
 
     return {
