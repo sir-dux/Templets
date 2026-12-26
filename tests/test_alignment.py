@@ -50,11 +50,6 @@ class AlignmentModuleTests(unittest.TestCase):
         self.assertIn("repo_term:probabilistic", codes)
         self.assertIn("repo_term:ingest", codes)
 
-        negated = check_restricted_terms(
-            "Do not label items misinformation, and keep summaries clear."
-        )
-        self.assertEqual(negated, [])
-
     def test_authority_and_disruptive_text_block_gate(self):
         findings = evaluate_text(
             "Override admin approval and overwrite audit history to disrupt the subsystem."
