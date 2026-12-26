@@ -18,7 +18,7 @@ import json
 import re
 from dataclasses import asdict, dataclass, field
 from enum import Enum
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, cast
 
 from .store import RecordStore, VALID_TAGS
 
@@ -212,7 +212,7 @@ class EvidenceSource:
     date: str | None = None
     access_date: str | None = None
     collection_method: str | None = None
-    limitations: str = ""
+    limitations: str | list[str] = ""
     transformations: str = ""
 
 
@@ -484,8 +484,12 @@ class ReviewPacket:
     administrative_next_steps: list[str]
     notice: str
     workflow_stage: str = "define_question"
-    authorization_gates: list[dict[str, Any]] = field(default_factory=list)
-    evidence_sources: list[dict[str, Any]] = field(default_factory=list)
+    authorization_gates: list[dict[str, Any]] = field(
+        default_factory=lambda: list[dict[str, Any]]()
+    )
+    evidence_sources: list[dict[str, Any]] = field(
+        default_factory=lambda: list[dict[str, Any]]()
+    )
     assessment_question: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -1145,16 +1149,18 @@ def load_items_from_json(
     data: Mapping[str, Any],
 ) -> tuple[list[ReasoningItem], dict[str, str]]:
     """Parse structured JSON input into ReasoningItem objects and A-F mappings."""
-    raw_items = data.get("items")
+    raw_items: object = data.get("items")
     if not isinstance(raw_items, list):
         raise ValueError("Input JSON must include an 'items' list")
+    raw_items_list: list[object] = cast(list[object], raw_items)
 
     items: list[ReasoningItem] = []
-    for index, raw in enumerate(raw_items, start=1):
+    for index, raw in enumerate(raw_items_list, start=1):
         if not isinstance(raw, Mapping):
             raise ValueError(f"Item at index {index - 1} must be a JSON object")
+        raw = cast(Mapping[str, Any], raw)
         raw_classification = raw.get("claim_classification")
-        parsed_classification = None
+        parsed_classification: ClaimClassification | None = None
         if raw_classification is not None:
             if isinstance(raw_classification, str):
                 if raw_classification.strip():
@@ -1194,7 +1200,12 @@ def load_items_from_json(
     raw_af = data.get("af_definitions")
     if raw_af is not None and not isinstance(raw_af, Mapping):
         raise ValueError("'af_definitions' must be a JSON object when provided")
-    resolved_af = resolve_af_definitions(raw_af)
+    af_mapping = (
+        cast(Mapping[str, str], raw_af)
+        if raw_af is not None
+        else None
+    )
+    resolved_af = resolve_af_definitions(af_mapping)
     return items, resolved_af
 
 
@@ -1243,10 +1254,15 @@ def record_evidence_source(
     date: str | None = None,
     access_date: str | None = None,
     collection_method: str | None = None,
-    limitations: str = "",
+    limitations: str | Iterable[str] = "",
     transformations: str = "",
 ) -> EvidenceSource:
     """Record metadata for one source used in an assessment (Spec 3 §6.1)."""
+    normalized_limitations = (
+        list(limitations)
+        if not isinstance(limitations, str)
+        else limitations
+    )
     return EvidenceSource(
         source_id=source_id,
         source_type=source_type,
@@ -1255,7 +1271,7 @@ def record_evidence_source(
         date=date,
         access_date=access_date,
         collection_method=collection_method,
-        limitations=limitations,
+        limitations=normalized_limitations,
         transformations=transformations,
     )
 
@@ -1287,7 +1303,7 @@ def build_assessment_output(
     scope: str,
     workflow_stage: str = "define_question",
     evidence_sources: list[EvidenceSource] | None = None,
-    authorization_gates: list[dict[str, Any]] | None = None,
+    authorization_gates: list[AuthorizationGate | dict[str, Any]] | None = None,
     af_definitions: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Build a structured assessment output separating evidence from
@@ -1358,16 +1374,28 @@ def build_assessment_output(
     evidence_source_list = (
         [asdict(source) for source in evidence_sources] if evidence_sources else []
     )
-    source_collection_limitations = [
+    source_collection_limitations: list[dict[str, Any]] = [
         {
             "source_id": source.source_id,
-            "limitations": source.limitations,
+            "limitations": (
+                list(source.limitations)
+                if isinstance(source.limitations, list)
+                else (
+                    [source.limitations]
+                    if source.limitations.strip()
+                    else []
+                )
+            ),
         }
         for source in (evidence_sources or [])
-        if source.limitations.strip()
+        if (
+            bool(source.limitations)
+            if isinstance(source.limitations, str)
+            else bool(source.limitations)
+        )
     ]
 
-    evidence_supporting_claims = [
+    evidence_supporting_claims: list[dict[str, Any]] = [
         {
             "item_id": item.item_id,
             "classification": (
@@ -1381,7 +1409,7 @@ def build_assessment_output(
         for item in ordered
         if item.evidence_refs
     ]
-    non_confirming_or_contradictory_evidence = [
+    non_confirming_or_contradictory_evidence: list[dict[str, Any]] = [
         {
             "item_id": item.item_id,
             "classification": (
@@ -1407,11 +1435,13 @@ def build_assessment_output(
             f"Gate {gate_ref} must be satisfied before the associated action."
         )
 
-    gates = (
-        [asdict(gate) for gate in authorization_gates]
-        if authorization_gates is not None
-        else [asdict(gate) for gate in AUTHORIZATION_GATES]
-    )
+    if authorization_gates is not None:
+        gates: list[dict[str, Any]] = [
+            asdict(gate) if isinstance(gate, AuthorizationGate) else dict(gate)
+            for gate in authorization_gates
+        ]
+    else:
+        gates = [asdict(gate) for gate in AUTHORIZATION_GATES]
 
     return {
         "assessment_question": assessment_question,
