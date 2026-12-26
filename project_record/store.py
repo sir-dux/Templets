@@ -229,8 +229,8 @@ class RecordStore:
     ) -> dict:
         if not decision_statement.strip():
             raise ValueError("Decision statement cannot be empty")
-        if status not in VALID_STATUSES["decision"]:
-            raise ValueError(f"Invalid decision status: {status}")
+        if status != "proposed":
+            raise ValueError("Decision records must start as proposed")
 
         record_id = str(uuid4())
         record = {
@@ -264,19 +264,55 @@ class RecordStore:
         records = {record["identifier"]: record for record in self.records()}
         if record_id not in records:
             raise ValueError(f"Unknown record: {record_id}")
-        if "identifier" in changes or "original_wording" in changes:
-            raise ValueError("Identifier and original wording cannot be overwritten")
+        record = records[record_id]
+        protected_fields = {
+            "identifier",
+            "record_id",
+            "record_type",
+            "original_wording",
+            "approval_status",
+            "approval_record",
+            "authorized_approver",
+            "approval_method",
+            "approval_date",
+        }
+        protected_changes = protected_fields.intersection(changes)
+        if protected_changes:
+            fields = ", ".join(sorted(protected_changes))
+            raise ValueError(f"Protected record fields cannot be updated: {fields}")
 
+        if "status" in changes:
+            new_status = changes["status"]
+            if (
+                not isinstance(new_status, str)
+                or new_status not in VALID_STATUSES[record["record_type"]]
+            ):
+                raise ValueError(
+                    f"Invalid {record['record_type']} status: {new_status}"
+                )
+            if (
+                record["record_type"] == "decision"
+                and changes["status"] == "approved"
+            ):
+                raise ValueError(
+                    "Decision approval must be recorded through approve_decision"
+                )
+
+        return self._append_update(record_id, record, changes, reason)
+
+    def _append_update(
+        self, record_id: str, record: dict, changes: dict, reason: str
+    ) -> dict:
         event = self.append(
             {
                 "action": "update",
-                "record_type": records[record_id]["record_type"],
+                "record_type": record["record_type"],
                 "record_id": record_id,
                 "changes": changes,
                 "reason": reason,
             }
         )
-        updated = records[record_id].copy()
+        updated = record.copy()
         updated.update(changes)
         updated.setdefault("change_history", []).append(
             {
@@ -297,8 +333,16 @@ class RecordStore:
     ) -> dict:
         if not approver.strip() or not method.strip():
             raise ValueError("Approver and approval method are required")
-        return self.update_record(
+        records = {record["identifier"]: record for record in self.records()}
+        if record_id not in records:
+            raise ValueError(f"Unknown record: {record_id}")
+        record = records[record_id]
+        if record["record_type"] != "decision":
+            raise ValueError("Only decision records can be approved")
+
+        return self._append_update(
             record_id,
+            record,
             {
                 "status": "approved",
                 "authorized_approver": approver,

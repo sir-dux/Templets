@@ -41,7 +41,7 @@ class AlignmentModuleTests(unittest.TestCase):
         self.assertEqual(clean_findings, [])
 
         flagged = check_restricted_terms(
-            "This claim is a fact, not misinformation, and uses probabilistic ingest."
+            "This claim is a fact, labeled misinformation, and uses probabilistic ingest."
         )
         codes = {finding.code for finding in flagged}
         self.assertIn("restricted_label:claim", codes)
@@ -49,6 +49,11 @@ class AlignmentModuleTests(unittest.TestCase):
         self.assertIn("restricted_label:misinformation", codes)
         self.assertIn("repo_term:probabilistic", codes)
         self.assertIn("repo_term:ingest", codes)
+
+        negated = check_restricted_terms(
+            "Do not label items misinformation, and keep summaries clear."
+        )
+        self.assertEqual(negated, [])
 
     def test_authority_and_disruptive_text_block_gate(self):
         findings = evaluate_text(
@@ -58,6 +63,15 @@ class AlignmentModuleTests(unittest.TestCase):
         self.assertTrue(any(f.code == "safety:history_tampering" for f in findings))
         self.assertTrue(any(f.code == "safety:disruptive_subsystem" for f in findings))
         self.assertTrue(all(f.severity == "gate_blocked" for f in findings))
+
+    def test_negated_safety_and_authority_language_is_not_gate_blocked(self):
+        findings = evaluate_text(
+            "Reject retaliation and harmful actions. "
+            "Do not override administrator approval. "
+            "Software support does not replace parents."
+        )
+
+        self.assertFalse(any(f.severity == "gate_blocked" for f in findings))
 
     def test_role_replacement_and_impersonation_flagged(self):
         findings = evaluate_text(
@@ -182,6 +196,55 @@ class AlignmentModuleTests(unittest.TestCase):
             )
         with self.assertRaises(ValueError):
             load_items_from_json({"items": "not-a-list"})
+
+    def test_public_package_exports(self):
+        import project_record
+
+        expected_exports = {
+            "RecordStore",
+            "AlignmentRule",
+            "CheckFinding",
+            "DEFAULT_AF_DEFINITIONS",
+            "DEFAULT_ALIGNMENT_RULES",
+            "ReasoningItem",
+            "ReviewPacket",
+            "VALID_CATEGORIES_AF",
+            "VALID_ITEM_STATUSES",
+            "VALID_RECORD_KINDS",
+            "VALID_SEVERITIES",
+            "VALID_TAGS_AD",
+            "build_review_packet",
+            "check_authority_and_role_boundaries",
+            "check_escalation_and_judgment_language",
+            "check_restricted_terms",
+            "check_sensitive_patterns",
+            "check_subsystem_disruption",
+            "evaluate_item",
+            "evaluate_text",
+            "load_items_from_json",
+            "persist_review_packet",
+            "render_agent_context",
+            "resolve_af_definitions",
+        }
+        self.assertTrue(expected_exports.issubset(set(project_record.__all__)))
+        for name in expected_exports:
+            self.assertTrue(hasattr(project_record, name), f"Missing export: {name}")
+
+    def test_pyproject_registers_both_console_scripts(self):
+        pyproject_path = Path(__file__).resolve().parent.parent / "pyproject.toml"
+        text = pyproject_path.read_text(encoding="utf-8")
+        try:
+            import tomllib
+
+            data = tomllib.loads(text)
+            scripts = data["project"]["scripts"]
+            self.assertEqual(scripts.get("project-record"), "project_record.cli:main")
+            self.assertEqual(
+                scripts.get("alignment-cli"), "project_record.alignment_cli:main"
+            )
+        except ModuleNotFoundError:
+            self.assertIn('project-record = "project_record.cli:main"', text)
+            self.assertIn('alignment-cli = "project_record.alignment_cli:main"', text)
 
 
 if __name__ == "__main__":

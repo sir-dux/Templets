@@ -50,6 +50,53 @@ python3 -m project_record.cli list
 python3 -m project_record.cli review
 ```
 
+### Alignment review
+
+The `project_record` package also provides an alignment and structured-review support
+module (`project_record/alignment.py`) with a command-line wrapper
+(`project_record/alignment_cli.py`). It helps organize supplied items in source order,
+keep original wording separate from interpretation and evidence, apply structural and
+language checks, and produce a review packet for human authorization.
+
+Run alignment commands:
+
+```bash
+python3 -m project_record.alignment_cli rules
+python3 -m project_record.alignment_cli prompt
+python3 -m project_record.alignment_cli check-text "Provide constructive educational feedback."
+python3 -m project_record.alignment_cli demo
+python3 -m project_record.alignment_cli evaluate docs/examples/alignment-input.example.json
+# Optional explicit append of unapproved records:
+python3 -m project_record.alignment_cli evaluate docs/examples/alignment-input.example.json \
+  --persist-store path/to/records.jsonl
+```
+
+By default, `evaluate` and `demo` do not write any records. Passing
+`--persist-store path/to/records.jsonl` explicitly appends unapproved `statement`,
+`question`, and `proposed` `decision` entries to that file.
+
+The alignment module and `alignment-cli` command are advisory software tools: pattern
+checks cannot establish identity, intent, permissions, or approval, and software does
+not replace parents, guardians, teachers, educators, administrators, or other human
+decision-makers. Proposed rules (`AR-01` through `AR-12`) and `A`–`F` category
+definitions remain pending administrator review.
+
+See [docs/alignment-engine.md](docs/alignment-engine.md) for the alignment engine
+overview and [docs/ai-operating-guidelines.md](docs/ai-operating-guidelines.md) for
+AI operating guidelines.
+
+Local agent system and dashboard:
+
+```bash
+python3 -m project_record.agent_cli resources
+python3 -m project_record.agent_cli schedule docs/examples/agent-tasks.example.json
+python3 -m project_record.dashboard --port 8765
+```
+
+See [docs/agent-system.md](docs/agent-system.md) for resource automation and
+execution gates, and [docs/dashboard.md](docs/dashboard.md) for the read-only
+local dashboard (`http://127.0.0.1:8765`).
+
 Use `--store path/to/records.jsonl` before a subcommand to select another history file.
 Run tests with:
 

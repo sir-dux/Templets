@@ -1,0 +1,42 @@
+{
+  "tasks": [
+    {
+      "task_id": "task-index",
+      "title": "Inspect local repository structure",
+      "action_type": "search_repo",
+      "payload": "Index documentation and Python prototype files locally.",
+      "priority": 10,
+      "estimated_memory_mb": 32,
+      "information_tag": "a",
+      "governance_category": "A"
+    },
+    {
+      "task_id": "task-tests",
+      "title": "Run unit tests after human approval",
+      "action_type": "shell_command",
+      "payload": "python3 -m unittest discover -s tests -v",
+      "priority": 20,
+      "estimated_memory_mb": 128,
+      "isolated_worktree": true,
+      "information_tag": "b"
+    },
+    {
+      "task_id": "task-summary",
+      "title": "Prepare beginner-friendly summary after tests",
+      "action_type": "plan",
+      "payload": "Summarize test results and pending administrator review items.",
+      "priority": 30,
+      "depends_on": ["task-tests"],
+      "estimated_memory_mb": 32,
+      "information_tag": "c"
+    },
+    {
+      "task_id": "task-gated",
+      "title": "Forced deletion example (blocked by denylist)",
+      "action_type": "shell_command",
+      "payload": "rm -rf example_dir",
+      "priority": 5,
+      "estimated_memory_mb": 16
+    }
+  ]
+}

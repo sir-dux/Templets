@@ -1,6 +1,6 @@
 # Alignment Reasoning Prototype
 
-**Status:** Proposed prototype — pending administrator review and approval.  
+**Status:** Implemented prototype — pending administrator review and approval.  
 **Dependencies:** None (Python 3.10+ standard library only).
 
 This guide explains the added prototype modules:
@@ -10,7 +10,10 @@ This guide explains the added prototype modules:
 - [`tests/test_alignment.py`](../tests/test_alignment.py) — Unit tests for the prototype.
 - [`docs/examples/alignment-input.example.json`](examples/alignment-input.example.json) — Illustrative JSON input using placeholder A–F definitions.
 
-Existing files (`project_record/store.py`, `project_record/cli.py`, `tests/test_store.py`, `README.md`, and `docs/source-pasted-text-1.md`) were left unchanged.
+The existing record store and alignment modules are implemented prototypes. The package API,
+console entry point, README, repository index, and focused tests now expose or describe the
+alignment capability. This integration does not approve the proposed rules or authorize a
+production release.
 
 ## Plain-Language Terms
 
@@ -45,7 +48,9 @@ To explicitly append unapproved review records (`statement`, `question`, and `pr
 ## Practical Boundaries and Limitations
 
 - **Not authentication or authorization:** This code checks text patterns and structures JSON output. It does not verify who submitted a request, grant permissions, or approve releases.
-- **Pattern checks are limited:** Keyword and regex checks assist review, but human administrators remain responsible for interpreting context, tone, ethics, and operational impact.
+- **Pattern checks are limited:** Keyword and regex checks assist review and include basic
+  negation handling; they do not understand full context, intent, tone, ethics, or operational
+  impact. Human administrators remain responsible for interpreting findings.
 - **A–F definitions remain unresolved:** Unless supplied explicitly through `af_definitions`, categories `A` through `F` default to `"not supplied / unresolved"` and remain separate from `a`–`d` tags.
 
 ## Administrative Tasks Requiring Action
@@ -53,4 +58,5 @@ To explicitly append unapproved review records (`statement`, `question`, and `pr
 1. Review whether `AR-01` through `AR-12` match the wording and order you want approved.
 2. Supply exact definitions for categories `A`–`F` and clarify their relationship to `a`–`d` tags.
 3. Confirm who serves as the designated human approver, how approvals are verified, and where review logs are stored.
-4. Decide whether to wire `alignment_cli` into `pyproject.toml` console scripts and `README.md` after administrator review.
+4. Review whether the `alignment-cli` console entry and exported alignment API should remain
+   in a future release; their presence does not constitute administrator approval.

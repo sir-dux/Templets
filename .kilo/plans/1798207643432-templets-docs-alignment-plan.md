@@ -1,3 +1,8 @@
+> **Superseded historical plan.** This plan records an earlier repository snapshot and
+> proposed workflow. Its inventory and status statements are not current; see
+> [`implementation_plan.md`](../../implementation_plan.md) for the current integration
+> status. Preserve this note and the historical content below for lineage.
+
 # Plan: Document AI operating guidelines and align templets docs to the 8-section specification
 
 ## Goal

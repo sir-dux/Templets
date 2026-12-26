@@ -5,11 +5,17 @@
 **Version:** 0.1.0  
 **Platform:** Python 3.10+ (dependency-free — no third-party packages required)  
 **License:** To be supplied by the administrator  
-**Repository:** `/home/dux/Desktop/Templets` (Git, branch `main`, no commits yet)
+**Repository:** Templets Git repository (branch `main`)
 
 ## 1. Overview
 
-**templets** is a record-management prototype and documentation repository for project review and administrator-controlled code-generation gating. It is **not** a finished application product. It is a dependency-free Python prototype that provides append-oriented JSON Lines (JSONL) storage for project statements, requirements, questions, and decisions, preserving original statement text and recording changes as separate append-only events.
+**templets** is a documentation repository with dependency-free Python prototypes for
+append-oriented records and alignment review. It supports project review and
+administrator-controlled code-generation gating; it is **not** a finished application
+product. The record store preserves original statement text and records changes as
+separate JSON Lines (JSONL) events. The alignment module organizes supplied items and
+prepares advisory review packets; neither prototype authenticates users or approves
+releases.
 
 The repository's primary output to date is **documentation**, not application code. Every major area — architecture, technology stack, configuration, deployment, user capabilities, customer commitments, benchmarks, qualifications, approval process, code-generation gate — is explicitly marked **pending**, **unresolved**, or **not supplied** pending administrator review and approval.
 
@@ -28,6 +34,7 @@ The prototype provides the following capabilities through a command-line interfa
 | **List records** | Output all current records as JSON, sorted by chronological position. |
 | **Show history** | Output the full append-only event log as JSON. |
 | **Review unresolved items** | Filter and display records whose status is `open`, `proposed`, `unresolved`, `assumed`, or `disputed`. |
+| **Review alignment items** | Check text or structured items and prepare a source-ordered review packet for human review. Checks are advisory and may require contextual review. |
 
 ## 3. Core Module: `project_record.store`
 
@@ -54,9 +61,9 @@ Creates the parent directory and touches the file if it does not exist.
 | `create_statement(...)` | Creates a statement record. Validates non-empty wording, tag (a–d), and status. |
 | `create_requirement(...)` | Creates a requirement record with organized statement, interpretation, status, dependencies, conflicts, etc. |
 | `create_question(...)` | Creates a question record (statuses: open, answered, deferred). |
-| `create_decision(...)` | Creates a decision record (statuses: proposed, approved, rejected, deferred). |
-| `update_record(record_id, changes, *, reason)` | Appends an update event. Rejects changes to `identifier` or `original_wording`. |
-| `approve_decision(record_id, *, approver, method, date)` | Approves a decision by recording approver, method, and date. Requires non-empty approver and method. |
+| `create_decision(...)` | Creates a decision as `proposed`; later states include approved, rejected, or deferred. |
+| `update_record(record_id, changes, *, reason)` | Appends an update event. Rejects changes to identity, original wording, approval metadata, and invalid statuses. |
+| `approve_decision(record_id, *, approver, method, date)` | Records approval for a decision only. Requires a decision record and non-empty approver and method. |
 
 ### Validation Constants
 
@@ -124,11 +131,12 @@ python3 -m project_record.cli review
 
 **File:** `project_record/__init__.py`
 
-Exposes `RecordStore` as the public API:
+Exposes `RecordStore` and the alignment models, rule definitions, validation
+constants, and review/check functions as the package public API. See
+`project_record/__init__.py` for the complete export list.
 
 ```python
-from .store import RecordStore
-__all__ = ["RecordStore"]
+from project_record import RecordStore, ReasoningItem, build_review_packet
 ```
 
 ## 6. Build Configuration: `pyproject.toml`
@@ -144,14 +152,16 @@ requires-python = ">=3.10"
 
 [project.scripts]
 project-record = "project_record.cli:main"
+alignment-cli = "project_record.alignment_cli:main"
 ```
 
-No dependencies are declared (dependency-free prototype). A single console script entry point is registered: `project-record`.
+No dependencies are declared (dependency-free prototypes). Two console script entry
+points are registered: `project-record` and `alignment-cli`.
 
 ## 7. Tests: `tests/test_store.py`
 
-**File:** `tests/test_store.py`  
-**Framework:** Python standard-library `unittest` (4 tests, all passing)
+**Files:** `tests/test_store.py` and `tests/test_alignment.py`  
+**Framework:** Python standard-library `unittest` (20 tests)
 
 | Test | What it verifies |
 | --- | --- |
@@ -159,6 +169,8 @@ No dependencies are declared (dependency-free prototype). A single console scrip
 | `test_invalid_tag_is_rejected` | Tag `"z"` raises `ValueError` with "Invalid tag". |
 | `test_decision_requires_approval_details` | `approve_decision` with empty approver/method raises `ValueError` containing "required". |
 | `test_decision_approval_is_recorded` | Approval records status, approver, method, and date correctly. |
+| Approval guard tests | Prevent generic approval updates, approval of non-decisions, and decisions created in an approved state. |
+| Alignment tests | Check source-order rules, unresolved taxonomies, text safeguards, review packets, persistence, CLI behavior, and public exports. |
 
 **Test command:**
 
@@ -173,9 +185,10 @@ Four draft-07 JSON schemas are provided in `schema/`. All are explicitly marked 
 ### `schema/project-requirements.schema.json`
 
 - **Title:** Project Requirements Record
-- **Required fields:** `identifier`, `originalWorded`, `status`
+- **Required fields:** `identifier`, `originalWording`, `status`
 - **Status enum:** `confirmed`, `proposed`, `assumed`, `disputed`, `unresolved`
 - **Key properties:** source, dateOrTimestamp, organizedRequirementStatement, interpretation, rationale, relatedQuestions, dependencies, conflicts, verificationMethod, evidenceReferences, approvalStatus, approvalRecord, changeHistory
+- **Approval rule:** An approved record requires an approver, method, and date in `approvalRecord`.
 - **Note:** "This schema is not an approved machine-readable schema until the administrator approves it."
 
 ### `schema/code-generation-records.schema.json`
@@ -185,6 +198,10 @@ Four draft-07 JSON schemas are provided in `schema/`. All are explicitly marked 
 - **Status enum:** `proposed`, `approved`, `rejected`, `deferred`
 - **Key properties:** source, dateOrTimestamp, linkedRequirements, rationale, alternativesConsidered, risks, mitigations, dependencies, decisionOwner, authorizedApprover, approvalMethod, approvalDate, changeHistory
 - **Note:** "Code generation is out of scope unless separately approved per section 4.2."
+- **Approval rule:** An approved decision requires a non-empty authorized approver, method, and approval date.
+
+These schemas are reference formats and are not used to validate the current Python
+`RecordStore` JSONL output. They remain unapproved pending administrator review.
 
 ### `schema/documentation-structure.schema.json`
 
@@ -200,7 +217,8 @@ Four draft-07 JSON schemas are provided in `schema/`. All are explicitly marked 
 
 ## 9. Documentation Structure
 
-The repository contains 19 Markdown documents in `docs/` (including `docs/examples/README.md`) plus root `README.md` and `PRODUCT_DESCRIPTION.md`:
+The repository contains 20 Markdown documents in `docs/` (including
+`docs/examples/README.md`) plus root `README.md` and `PRODUCT_DESCRIPTION.md`:
 
 | Document | Path | Purpose |
 | --- | --- | --- |
@@ -214,6 +232,7 @@ The repository contains 19 Markdown documents in `docs/` (including `docs/exampl
 | Requirements & dependencies | `docs/requirements.md` | Requirements and dependencies |
 | Setup instructions | `docs/setup.md` | Setup instructions |
 | Code examples | `docs/examples/README.md` | Code examples (all pending) |
+| Alignment engine | `docs/alignment-engine.md` | Alignment reasoning prototype, usage, and review boundaries |
 | AI operating guidelines | `docs/ai-operating-guidelines.md` | Operating guidelines for the Artificial Intelligence Assistant |
 | Supplied source record | `docs/source-pasted-text-1.md` | Source provenance, tag definitions, conflicts, unresolved items |
 | Guidance for users | `docs/users.md` | Role-based guidance for users |
@@ -338,11 +357,11 @@ Do not treat these placeholder items as resolved until the designated human appr
 | Dependencies | None (standard library only: `argparse`, `json`, `pathlib`, `datetime`, `typing`, `uuid`, `unittest`, `tempfile`) |
 | Data format | JSON Lines (JSONL), one JSON object per line |
 | Storage | Append-only file; immutable events with UUID4 IDs and UTC timestamps |
-| Package structure | Single package `project_record` with `__init__.py`, `store.py`, `cli.py` |
-| Entry point | `project-record` console script → `project_record.cli:main` |
-| Test framework | `unittest` (4 tests, all passing) |
+| Package structure | Single package `project_record` with record-store and alignment-review modules |
+| Entry points | `project-record` → `project_record.cli:main`; `alignment-cli` → `project_record.alignment_cli:main` |
+| Test framework | `unittest` (20 tests) |
 | Schemas | 4 draft-07 JSON schemas (unapproved) |
-| Documentation | 19 Markdown documents in `docs/` + `README.md` + `PRODUCT_DESCRIPTION.md` |
+| Documentation | 20 Markdown documents in `docs/` + `README.md` + `PRODUCT_DESCRIPTION.md` |
 
 ## 17. How to Run
 
@@ -364,6 +383,9 @@ python3 -m project_record.cli list
 
 # Review unresolved/proposed items
 python3 -m project_record.cli review
+
+# Run an alignment review without writing records
+python3 -m project_record.alignment_cli evaluate docs/examples/alignment-input.example.json
 ```
 
 Use `--store /path/to/records.jsonl` before any subcommand to select a different history file.
@@ -373,5 +395,5 @@ Use `--store /path/to/records.jsonl` before any subcommand to select a different
 - **Not an application product:** This is a documentation repository and record-management prototype. No production deployment, web service, database, authentication, or container setup exists.
 - **No technology stack selected:** All architecture, configuration, and infrastructure details are pending administrator supply.
 - **No code generation:** Application code generation is explicitly out of scope until the approval gate is defined and satisfied.
-- **All tests pass:** 4/4 unittest tests pass.
-- **Git state:** Branch `main` exists but has no commits; all files are currently untracked.
+- **Approval boundaries:** Alignment findings are advisory; proposed rules remain pending review.
+- **Test suite:** 20 standard-library `unittest` cases cover the record store and alignment prototype.

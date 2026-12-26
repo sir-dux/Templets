@@ -6,8 +6,9 @@ This section describes the modules for the templets project.
 
 ### Module overview
 
-The supplied source proposes a record-management framework. The module descriptions below
-are proposals for review, not approved implementation modules.
+The supplied source proposes a record-management framework. The Python package also contains
+implemented record-store and alignment-review prototypes. Their presence does not establish
+administrator approval for production use or release.
 
 ### Module list
 
@@ -24,6 +25,8 @@ The following module areas are listed as placeholders. Specific modules, their p
 | Language module | Proposed | Checks clarity and restricted terms without rewriting source text. |
 | Evidence module | Proposed | Links source material and supporting or conflicting evidence. |
 | CLI module | Implemented prototype | Provides create, list, review, history, update, and approval commands. |
+| Alignment review module | Implemented prototype — pending review | Checks supplied text and structured items, preserves source order, and prepares advisory review packets. |
+| Alignment CLI module | Implemented prototype — pending review | Inspects rules, checks text, evaluates JSON input, and only persists records when explicitly requested. |
 | Web module | Pending | A web interface is not supplied or approved. |
 
 ### Inter-module relationships

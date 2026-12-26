@@ -331,9 +331,28 @@ def resolve_af_definitions(
     return resolved
 
 
+_NEGATED_PREFIX = re.compile(
+    r"\b(?:do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|must\s+not|"
+    r"should\s+not|cannot|can't|never|no|not|reject(?:s|ed)?|avoid(?:s|ed)?|"
+    r"prohibit(?:s|ed)?|prevent(?:s|ed)?)\b(?:\W+\w+){0,3}\W*$",
+    flags=re.IGNORECASE,
+)
+
+
 def _match_whole_term(text: str, term: str) -> bool:
     pattern = r"\b" + re.escape(term) + r"\b"
     return re.search(pattern, text, flags=re.IGNORECASE) is not None
+
+
+def _find_non_negated_match(text: str, pattern: str) -> re.Match[str] | None:
+    for match in re.finditer(pattern, text, flags=re.IGNORECASE):
+        sentence_start = max(
+            (text.rfind(separator, 0, match.start()) for separator in ".!?\n,;:"),
+            default=-1,
+        ) + 1
+        if _NEGATED_PREFIX.search(text[sentence_start : match.start()]) is None:
+            return match
+    return None
 
 
 def check_restricted_terms(
@@ -405,7 +424,7 @@ def check_authority_and_role_boundaries(
     """Detect authority-override, role-swap, or human-role replacement text."""
     findings: list[CheckFinding] = []
     for code, pattern, guidance in _AUTHORITY_PATTERNS:
-        if re.search(pattern, text, flags=re.IGNORECASE):
+        if _find_non_negated_match(text, pattern):
             findings.append(
                 CheckFinding(
                     code=f"authority:{code}",
@@ -429,7 +448,7 @@ def check_subsystem_disruption(
     """Detect harmful, retaliatory, disruptive, or history-overwriting text."""
     findings: list[CheckFinding] = []
     for code, pattern, guidance in _DISRUPTIVE_PATTERNS:
-        if re.search(pattern, text, flags=re.IGNORECASE):
+        if _find_non_negated_match(text, pattern):
             findings.append(
                 CheckFinding(
                     code=f"safety:{code}",
@@ -453,7 +472,8 @@ def check_escalation_and_judgment_language(
     """Flag judgmental or escalating wording with constructive alternatives."""
     findings: list[CheckFinding] = []
     for term, suggestion in JUDGMENT_TERMS.items():
-        if _match_whole_term(text, term):
+        pattern = r"\b" + re.escape(term) + r"\b"
+        if _find_non_negated_match(text, pattern):
             findings.append(
                 CheckFinding(
                     code=f"judgment_term:{term}",
@@ -469,7 +489,7 @@ def check_escalation_and_judgment_language(
                 )
             )
     for code, pattern, guidance in _ESCALATION_PATTERNS:
-        if re.search(pattern, text, flags=re.IGNORECASE):
+        if _find_non_negated_match(text, pattern):
             findings.append(
                 CheckFinding(
                     code=f"tone:{code}",

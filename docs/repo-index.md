@@ -17,6 +17,12 @@ This page is the repository index for the templets project. It lists the documen
 | Requirements and dependencies | `docs/requirements.md` | Requirements and dependencies |
 | Setup instructions | `docs/setup.md` | Setup instructions |
 | Code examples and implementation patterns | `docs/examples/README.md` | Code examples and implementation patterns |
+| Alignment engine | `docs/alignment-engine.md` | Alignment reasoning prototype documentation |
+| Alignment CLI | `project_record/alignment_cli.py` | Command-line interface for alignment checks and review packets |
+| Agent system | `docs/agent-system.md` | Rule-aligned, resource-automated local agent system documentation |
+| Agent CLI | `project_record/agent_cli.py` | Command-line interface for resource budgets, scheduling, indexing, and gated runs |
+| Local dashboard | `docs/dashboard.md` | Read-only loopback governance dashboard documentation |
+| Dashboard server | `project_record/dashboard.py` | Dependency-free local HTTP server and interactive UI |
 | Repository index | `docs/repo-index.md` | This page: documentation index and term definitions |
 | AI operating guidelines | `docs/ai-operating-guidelines.md` | Operating guidelines for the Artificial Intelligence Assistant |
 | Guidance for users | `docs/users.md` | Role-based guidance for users |

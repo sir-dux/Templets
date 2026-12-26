@@ -45,6 +45,12 @@ class RecordStoreTests(unittest.TestCase):
                 decision["identifier"], approver="", method=""
             )
 
+    def test_decision_cannot_be_created_approved(self):
+        with self.assertRaisesRegex(ValueError, "must start as proposed"):
+            self.store.create_decision(
+                "Approve the implementation", status="approved"
+            )
+
     def test_decision_approval_is_recorded(self):
         decision = self.store.create_decision("Approve the implementation")
         approved = self.store.approve_decision(
@@ -58,6 +64,29 @@ class RecordStoreTests(unittest.TestCase):
         self.assertEqual(approved["authorized_approver"], "Administrator")
         self.assertEqual(approved["approval_method"], "Recorded review")
         self.assertEqual(approved["approval_date"], "2026-12-25")
+
+    def test_generic_update_cannot_approve_decision(self):
+        decision = self.store.create_decision("Approve the implementation")
+
+        with self.assertRaisesRegex(ValueError, "approve_decision"):
+            self.store.update_record(
+                decision["identifier"], {"status": "approved"}
+            )
+
+        stored = self.store.records()[0]
+        self.assertEqual(stored["status"], "proposed")
+        self.assertIsNone(stored["authorized_approver"])
+        self.assertIsNone(stored["approval_method"])
+
+    def test_approve_decision_rejects_non_decision_records(self):
+        statement = self.store.create_statement("A supplied statement")
+
+        with self.assertRaisesRegex(ValueError, "Only decision records"):
+            self.store.approve_decision(
+                statement["identifier"], approver="Reviewer", method="Review"
+            )
+
+        self.assertEqual(self.store.records()[0]["status"], "supplied")
 
 
 if __name__ == "__main__":

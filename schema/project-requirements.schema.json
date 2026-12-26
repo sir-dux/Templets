@@ -1,16 +1,16 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Project Requirements Record",
-  "description": "JSON implementation schema for structured project requirements records. Fields with no supplied values are marked as pending/not supplied per the project brief.",
+  "description": "Reference JSON schema for project requirements. It is not used to validate the prototype's snake_case RecordStore output. Fields with no supplied values remain pending/not supplied.",
   "type": "object",
-  "required": ["identifier", "originalWorded", "status"],
+  "required": ["identifier", "originalWording", "status"],
   "properties": {
     "identifier": {
       "type": "string",
       "description": "Unique identifier for the requirement record.",
       "status": "supplied"
     },
-    "originalWorded": {
+    "originalWording": {
       "type": "string",
       "description": "Original wording of the requirement, preserved unchanged.",
       "status": "supplied"
@@ -86,7 +86,7 @@
     },
     "approvalStatus": {
       "type": "string",
-      "enum": ["proposed", "approved", "rejected", "deferred"],
+      "enum": ["unapproved", "proposed", "approved", "rejected", "deferred"],
       "description": "Approval status of the requirement.",
       "status": "pending/not supplied"
     },
@@ -135,9 +135,29 @@
       "status": "pending/not supplied"
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "approvalStatus": { "const": "approved" }
+        },
+        "required": ["approvalStatus"]
+      },
+      "then": {
+        "required": ["approvalRecord"],
+        "properties": {
+          "approvalRecord": {
+            "required": ["approver", "method", "date"]
+          }
+        }
+      }
+    }
+  ],
   "additionalProperties": false,
   "notes": [
     "This schema is not an approved machine-readable schema until the administrator approves it.",
+    "It is a reference shape, not a validator for the current Python RecordStore output.",
+    "An approved requirement must include approver, method, and date in approvalRecord.",
     "Fields marked pending/not supplied have no supplied values and must not be guessed.",
     "No technology stack or code generation is implied by this schema."
   ]

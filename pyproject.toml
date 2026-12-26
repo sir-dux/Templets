@@ -6,3 +6,6 @@ requires-python = ">=3.10"
 
 [project.scripts]
 project-record = "project_record.cli:main"
+alignment-cli = "project_record.alignment_cli:main"
+agent-cli = "project_record.agent_cli:main"
+agent-dashboard = "project_record.dashboard:main"
