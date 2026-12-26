@@ -6,7 +6,12 @@ This directory is intended to hold practical code examples and implementation pa
 
 ### Examples status
 
-Code examples are pending administrator supply. No code examples have been generated for this project. Generating application code is out of scope unless separately approved.
+Approved project-specific code examples remain pending administrator supply. Two illustrative JSON input files are provided for the proposed local prototypes:
+
+- [`alignment-input.example.json`](alignment-input.example.json) — Sample input for `python3 -m project_record.alignment_cli evaluate`.
+- [`agent-tasks.example.json`](agent-tasks.example.json) — Sample task queue for `python3 -m project_record.agent_cli schedule`.
+
+Generating production application code remains out of scope unless separately approved.
 
 ### Example areas
 

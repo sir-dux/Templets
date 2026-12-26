@@ -3,7 +3,7 @@
 **Status:** Proposed prototype — pending administrator review and approval.  
 **Dependencies:** None (Python 3.10+ standard library only).
 
-This prototype applies Warp-style workflow concepts (typed blocks, permission profiles, hard command denylist, local repository indexing, and isolated Git worktree planning) while enforcing your supplied alignment rules (`AR-01` through `AR-12`) and automated local resource controls.
+This prototype applies structured local workflow concepts (typed blocks, permission profiles, hard command denylist, local repository indexing, and isolated Git worktree planning) while enforcing your supplied alignment rules (`AR-01` through `AR-12`) and automated local resource controls.
 
 ## Added Files
 
@@ -14,9 +14,9 @@ This prototype applies Warp-style workflow concepts (typed blocks, permission pr
 
 Existing files (`project_record/store.py`, `project_record/cli.py`, `project_record/alignment.py`, `project_record/alignment_cli.py`, `tests/test_store.py`, `tests/test_alignment.py`, `pyproject.toml`, `README.md`, and `docs/source-pasted-text-1.md`) were left unchanged.
 
-## Comparison With Publicly Referenced Warp Patterns
+## Design Capabilities Overview
 
-| Capability | Warp Public Design Pattern | This Prototype |
+| Capability | Design Pattern | This Prototype |
 | --- | --- | --- |
 | Interaction unit | Typed terminal blocks attached as context | Immutable `AgentBlock` JSONL entries (`SessionStore`) preserving original wording |
 | Permissions | `always_ask`, `always_allow`, `agent_decides` plus command denylist | Same 3 modes, defaulting to `always_ask` for edits, shell commands, subagents, external requests, and history changes, with hard denylist and `AR-01`–`AR-12` precedence |

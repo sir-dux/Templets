@@ -37,6 +37,9 @@ python3 -m project_record.cli statement "Preserve original wording" \
   --source "Pasted text #1" --tag a --status supplied
 python3 -m project_record.cli list
 python3 -m project_record.cli review
+python3 -m project_record.alignment_cli evaluate docs/examples/alignment-input.example.json
+python3 -m project_record.agent_cli resources
+python3 -m project_record.dashboard --port 8765
 ```
 
 Use `--store path/to/records.jsonl` before a subcommand to select a record store.

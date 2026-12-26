@@ -1,4 +1,4 @@
-"""Warp-inspired local agent system with rule alignment and resource automation.
+"""Local rule-aligned agent system with resource automation.
 
 Dependency-free Python 3.10+ advisory and controlled-execution prototype
 built on top of ``project_record.alignment`` (AR-01 through AR-12).

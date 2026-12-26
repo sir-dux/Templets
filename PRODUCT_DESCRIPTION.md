@@ -153,15 +153,18 @@ requires-python = ">=3.10"
 [project.scripts]
 project-record = "project_record.cli:main"
 alignment-cli = "project_record.alignment_cli:main"
+agent-cli = "project_record.agent_cli:main"
+agent-dashboard = "project_record.dashboard:main"
 ```
 
-No dependencies are declared (dependency-free prototypes). Two console script entry
-points are registered: `project-record` and `alignment-cli`.
+No dependencies are declared (dependency-free prototypes). Four console script entry
+points are registered: `project-record`, `alignment-cli`, `agent-cli`, and
+`agent-dashboard`.
 
-## 7. Tests: `tests/test_store.py`
+## 7. Tests
 
-**Files:** `tests/test_store.py` and `tests/test_alignment.py`  
-**Framework:** Python standard-library `unittest` (20 tests)
+**Files:** `tests/test_store.py`, `tests/test_alignment.py`, `tests/test_agent_system.py`, and `tests/test_dashboard.py`  
+**Framework:** Python standard-library `unittest` (34 tests)
 
 | Test | What it verifies |
 | --- | --- |
@@ -171,6 +174,8 @@ points are registered: `project-record` and `alignment-cli`.
 | `test_decision_approval_is_recorded` | Approval records status, approver, method, and date correctly. |
 | Approval guard tests | Prevent generic approval updates, approval of non-decisions, and decisions created in an approved state. |
 | Alignment tests | Check source-order rules, unresolved taxonomies, text safeguards, review packets, persistence, CLI behavior, and public exports. |
+| Agent system tests | Check denylist precedence, alignment gates, secret redaction, automatic concurrency throttling, dependency scheduling, controlled execution caps, local indexing, worktree plans, and CLI commands. |
+| Dashboard tests | Check readable dates, loopback-only binding, HTML design elements, overview/index APIs, and action evaluation error handling. |
 
 **Test command:**
 
@@ -233,6 +238,8 @@ The repository contains 20 Markdown documents in `docs/` (including
 | Setup instructions | `docs/setup.md` | Setup instructions |
 | Code examples | `docs/examples/README.md` | Code examples (all pending) |
 | Alignment engine | `docs/alignment-engine.md` | Alignment reasoning prototype, usage, and review boundaries |
+| Agent system | `docs/agent-system.md` | Rule-aligned, resource-automated local agent system prototype |
+| Local dashboard | `docs/dashboard.md` | Read-only loopback local governance dashboard prototype |
 | AI operating guidelines | `docs/ai-operating-guidelines.md` | Operating guidelines for the Artificial Intelligence Assistant |
 | Supplied source record | `docs/source-pasted-text-1.md` | Source provenance, tag definitions, conflicts, unresolved items |
 | Guidance for users | `docs/users.md` | Role-based guidance for users |
@@ -357,11 +364,11 @@ Do not treat these placeholder items as resolved until the designated human appr
 | Dependencies | None (standard library only: `argparse`, `json`, `pathlib`, `datetime`, `typing`, `uuid`, `unittest`, `tempfile`) |
 | Data format | JSON Lines (JSONL), one JSON object per line |
 | Storage | Append-only file; immutable events with UUID4 IDs and UTC timestamps |
-| Package structure | Single package `project_record` with record-store and alignment-review modules |
-| Entry points | `project-record` → `project_record.cli:main`; `alignment-cli` → `project_record.alignment_cli:main` |
-| Test framework | `unittest` (20 tests) |
+| Package structure | Single package `project_record` with record-store, alignment-review, agent-system, and local-dashboard modules |
+| Entry points | `project-record` → `project_record.cli:main`; `alignment-cli` → `project_record.alignment_cli:main`; `agent-cli` → `project_record.agent_cli:main`; `agent-dashboard` → `project_record.dashboard:main` |
+| Test framework | `unittest` (34 tests) |
 | Schemas | 4 draft-07 JSON schemas (unapproved) |
-| Documentation | 20 Markdown documents in `docs/` + `README.md` + `PRODUCT_DESCRIPTION.md` |
+| Documentation | 22 Markdown documents in `docs/` + `README.md` + `PRODUCT_DESCRIPTION.md` |
 
 ## 17. How to Run
 
@@ -386,6 +393,13 @@ python3 -m project_record.cli review
 
 # Run an alignment review without writing records
 python3 -m project_record.alignment_cli evaluate docs/examples/alignment-input.example.json
+
+# Inspect local resources and schedule sample tasks (no commands executed)
+python3 -m project_record.agent_cli resources
+python3 -m project_record.agent_cli schedule docs/examples/agent-tasks.example.json
+
+# Start the read-only local loopback dashboard (http://127.0.0.1:8765)
+python3 -m project_record.dashboard --port 8765
 ```
 
 Use `--store /path/to/records.jsonl` before any subcommand to select a different history file.
@@ -396,4 +410,4 @@ Use `--store /path/to/records.jsonl` before any subcommand to select a different
 - **No technology stack selected:** All architecture, configuration, and infrastructure details are pending administrator supply.
 - **No code generation:** Application code generation is explicitly out of scope until the approval gate is defined and satisfied.
 - **Approval boundaries:** Alignment findings are advisory; proposed rules remain pending review.
-- **Test suite:** 20 standard-library `unittest` cases cover the record store and alignment prototype.
+- **Test suite:** 34 standard-library `unittest` cases cover the record store, alignment prototype, local agent system, and read-only dashboard.

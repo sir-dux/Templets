@@ -8,9 +8,12 @@ implementation_plan.md
 pyproject.toml
 project_record/
   __init__.py
+  agent_cli.py
+  agent_system.py
   alignment.py
   alignment_cli.py
   cli.py
+  dashboard.py
   store.py
 docs/
   architecture.md
@@ -30,10 +33,13 @@ docs/
   repo-index.md
   ai-operating-guidelines.md
   alignment-engine.md
+  agent-system.md
+  dashboard.md
   source-pasted-text-1.md
   examples/
     README.md
     alignment-input.example.json
+    agent-tasks.example.json
 .kilo/
   plans/
     1798207643432-templets-docs-alignment-plan.md
@@ -43,7 +49,9 @@ schema/
   documentation-structure.schema.json
   information-structuring-framework.schema.json
 tests/
+  test_agent_system.py
   test_alignment.py
+  test_dashboard.py
   test_store.py
 ```
 

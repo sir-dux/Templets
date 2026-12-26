@@ -27,7 +27,9 @@ The following module areas are listed as placeholders. Specific modules, their p
 | CLI module | Implemented prototype | Provides create, list, review, history, update, and approval commands. |
 | Alignment review module | Implemented prototype — pending review | Checks supplied text and structured items, preserves source order, and prepares advisory review packets. |
 | Alignment CLI module | Implemented prototype — pending review | Inspects rules, checks text, evaluates JSON input, and only persists records when explicitly requested. |
-| Web module | Pending | A web interface is not supplied or approved. |
+| Agent system module | Implemented prototype — pending review | Provides append-oriented session blocks, permission profiles, hard command denylist, resource budgeting, dependency-aware scheduling, local indexing, and controlled single-command execution. |
+| Agent CLI module | Implemented prototype — pending review | Exposes `resources`, `profile`, `index`, `plan-task`, `schedule`, `schedule-demo`, `run`, and `context` commands. |
+| Local dashboard module | Implemented prototype — pending review | Read-only loopback web interface (`127.0.0.1`) displaying resources, scheduled tasks, action-gate checks, rules, and local repository search. |
 
 ### Inter-module relationships
 
