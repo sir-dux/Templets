@@ -39,7 +39,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, cast
 from uuid import uuid4
 
 from .alignment import (
@@ -91,6 +91,11 @@ DEFAULT_PERMISSION_MAP: dict[str, str] = {
 }
 
 DEFAULT_MAX_STEPS_PER_SESSION = 50
+
+
+def _empty_metadata() -> dict[str, Any]:
+    return {}
+
 
 # Hard command denylist rules evaluated regardless of profile mode.
 DEFAULT_COMMAND_DENYLIST: tuple[tuple[str, str, str], ...] = (
@@ -223,7 +228,7 @@ class AgentBlock:
     information_tag: str | None = None
     governance_category: str | None = None
     related_block_ids: tuple[str, ...] = ()
-    metadata: dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=_empty_metadata)
 
     def __post_init__(self) -> None:
         if self.kind not in VALID_BLOCK_KINDS:
@@ -1096,25 +1101,27 @@ def render_agent_system_context(
 
 def load_tasks_from_json(data: Mapping[str, Any]) -> list[QueuedTask]:
     """Parse a JSON object containing a 'tasks' list into QueuedTask objects."""
-    raw_tasks = data.get("tasks")
-    if not isinstance(raw_tasks, list):
+    raw_tasks_value: Any = data.get("tasks")
+    if not isinstance(raw_tasks_value, list):
         raise ValueError("Input JSON must contain a 'tasks' list")
+    raw_tasks = cast(list[Any], raw_tasks_value)
     tasks: list[QueuedTask] = []
     for index, raw in enumerate(raw_tasks):
         if not isinstance(raw, Mapping):
             raise ValueError(f"Task at index {index} must be a JSON object")
+        task = cast(Mapping[str, Any], raw)
         tasks.append(
             QueuedTask(
-                task_id=str(raw["task_id"]),
-                title=str(raw.get("title", raw["task_id"])),
-                action_type=str(raw["action_type"]),
-                payload=str(raw["payload"]),
-                priority=int(raw.get("priority", 100)),
-                depends_on=tuple(raw.get("depends_on", ())),
-                estimated_memory_mb=float(raw.get("estimated_memory_mb", 64.0)),
-                isolated_worktree=bool(raw.get("isolated_worktree", False)),
-                information_tag=raw.get("information_tag"),
-                governance_category=raw.get("governance_category"),
+                task_id=str(task["task_id"]),
+                title=str(task.get("title", task["task_id"])),
+                action_type=str(task["action_type"]),
+                payload=str(task["payload"]),
+                priority=int(task.get("priority", 100)),
+                depends_on=tuple(task.get("depends_on", ())),
+                estimated_memory_mb=float(task.get("estimated_memory_mb", 64.0)),
+                isolated_worktree=bool(task.get("isolated_worktree", False)),
+                information_tag=task.get("information_tag"),
+                governance_category=task.get("governance_category"),
             )
         )
     return tasks

@@ -18,9 +18,12 @@ import tempfile
 import zipfile
 import zipapp
 from pathlib import Path
+from typing import Any
 
 
-def build_bundle(repo_root: str | Path = ".", *, output_path: str | Path | None = None) -> dict:
+def build_bundle(
+    repo_root: str | Path = ".", *, output_path: str | Path | None = None
+) -> dict[str, Any]:
     root = Path(repo_root).resolve()
     pkg_dir = root / "project_record"
     tests_dir = root / "tests"

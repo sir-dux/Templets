@@ -22,6 +22,7 @@ This page is the repository index for the templets project. It lists the documen
 | Agent system | `docs/agent-system.md` | Rule-aligned, resource-automated local agent system documentation |
 | Agent CLI | `project_record/agent_cli.py` | Command-line interface for resource budgets, scheduling, indexing, and gated runs |
 | Interactive terminal | `project_record/terminal.py` | Interactive command interface with approval prompts and unified command dispatch |
+| Bundle builder | `scripts/build_bundle.py` | Compiles source and builds the dependency-free local zipapp archive |
 | Local dashboard | `docs/dashboard.md` | Read-only loopback governance dashboard documentation |
 | Dashboard server | `project_record/dashboard.py` | Dependency-free local HTTP server and interactive UI |
 | Repository index | `docs/repo-index.md` | This page: documentation index and term definitions |

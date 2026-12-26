@@ -102,16 +102,33 @@ class BlockTerminal:
         status: str = "recorded",
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
+        record_metadata: dict[str, Any] = (
+            {} if metadata is None else dict(metadata)
+        )
+        data: dict[str, Any]
         if self.store is not None:
             blk = self.store.append_block(
                 kind,
                 content,
                 source=source,
                 status=status,
-                metadata=metadata or {},
+                metadata=record_metadata,
                 max_steps=self.budget.max_steps_per_session,
             )
-            data = asdict(blk)
+            data = {
+                "block_id": blk.block_id,
+                "session_id": blk.session_id,
+                "chronological_position": blk.chronological_position,
+                "kind": blk.kind,
+                "content": blk.content,
+                "source": blk.source,
+                "timestamp_utc": blk.timestamp_utc,
+                "status": blk.status,
+                "information_tag": blk.information_tag,
+                "governance_category": blk.governance_category,
+                "related_block_ids": blk.related_block_ids,
+                "metadata": dict(blk.metadata),
+            }
         else:
             if len(self.memory_blocks) >= self.budget.max_steps_per_session:
                 raise ValueError("session step budget exhausted")
@@ -123,7 +140,7 @@ class BlockTerminal:
                 "content": content,
                 "source": source,
                 "status": status,
-                "metadata": metadata or {},
+                "metadata": record_metadata,
             }
         self.memory_blocks.append(data)
         return data
@@ -203,7 +220,7 @@ class BlockTerminal:
                     "profile": self.profile.to_dict(),
                     "command_denylist": [
                         {"code": code, "guidance": guidance}
-                        for code, _pattern, guidance in DEFAULT_COMMAND_DENYLIST
+                        for code, _, guidance in DEFAULT_COMMAND_DENYLIST
                     ],
                 }
             )

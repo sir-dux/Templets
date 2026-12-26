@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import parse_qs, urlparse
 
 from .agent_system import (
@@ -139,7 +139,7 @@ def build_overview_payload(repo_root: str | Path = ".") -> dict[str, Any]:
         "profile": DEFAULT_SAFE_PROFILE.to_dict(),
         "denylist": [
             {"code": code, "guidance": guidance}
-            for code, _pattern, guidance in DEFAULT_COMMAND_DENYLIST
+            for code, _, guidance in DEFAULT_COMMAND_DENYLIST
         ],
         "schedule": schedule,
         "rules": [asdict(rule) for rule in DEFAULT_ALIGNMENT_RULES],
@@ -1103,13 +1103,14 @@ def make_handler(repo_root: str | Path) -> type[BaseHTTPRequestHandler]:
                 return
             raw = self.rfile.read(length) if length else b"{}"
             try:
-                data = json.loads(raw.decode("utf-8"))
+                parsed_data: Any = json.loads(raw.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._send_json({"error": "Malformed JSON body"}, status=HTTPStatus.BAD_REQUEST)
                 return
-            if not isinstance(data, dict):
+            if not isinstance(parsed_data, dict):
                 self._send_json({"error": "JSON body must be an object"}, status=HTTPStatus.BAD_REQUEST)
                 return
+            data = cast(dict[str, Any], parsed_data)
             action_type = str(data.get("action_type", "plan"))
             payload = str(data.get("payload", ""))
             try:

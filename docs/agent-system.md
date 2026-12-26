@@ -10,20 +10,21 @@ This prototype applies structured local workflow concepts (typed blocks, permiss
 - [`project_record/agent_system.py`](../project_record/agent_system.py) — Core block store, permission profile, hard command denylist, secret redaction, dynamic resource monitor, concurrency scaler, dependency-aware task scheduler, local repository indexer, controlled execution runner, and agent context renderer.
 - [`project_record/agent_cli.py`](../project_record/agent_cli.py) — Command-line interface for inspecting resources, profiles, indexes, schedules, contexts, and explicitly approved single commands.
 - [`project_record/terminal.py`](../project_record/terminal.py) — Interactive block terminal and unified dispatcher with approval prompts, resource checks, and recorded session blocks.
+- [`scripts/build_bundle.py`](../scripts/build_bundle.py) — Compiles Python sources and builds the local zipapp archive without installing dependencies.
 - [`tests/test_agent_system.py`](../tests/test_agent_system.py) — Unit tests covering denylist precedence, immutable permissions, alignment gates, secret redaction, session-step and output limits, automatic throttling, dependency scheduling, indexing, and CLI commands.
 - [`tests/test_terminal.py`](../tests/test_terminal.py) — Unit tests for built-in commands, approval/edit/reject flows, step limits, safe logging, and the compiled bundle.
 - [`docs/examples/agent-tasks.example.json`](examples/agent-tasks.example.json) — Illustrative task queue JSON.
 
 ## Design Capabilities Overview
 
-| Capability | Design Pattern | This Prototype |
-| --- | --- | --- |
-| Interaction unit | Typed terminal blocks attached as context | Append-only `AgentBlock` JSONL entries (`SessionStore`) preserving original wording |
-| Permissions | `always_ask`, `always_allow`, `agent_decides` plus command denylist | Same 3 modes, defaulting to `always_ask` for edits, shell commands, subagents, external requests, and history changes, with hard denylist and `AR-01`–`AR-12` precedence |
-| Resource automation | Plan-level concurrency caps | Local CPU load, free memory, and free disk monitoring that scales concurrency down, defers over-budget tasks, enforces timeouts, caps retained output bytes, and limits each session to a configured number of blocks |
-| Parallel safety | Git worktree isolation | Proposed `git worktree add` plans generated without running Git automatically |
-| Repository context | Local semantic indexing (not stored on remote servers) | Local, byte- and file-capped repository indexer (`index_repository` / `search_index`) with no network calls |
-| Secret handling | Client redaction | Regex redaction for common credential patterns before recording commands and output blocks |
+| Capability | Prototype behavior |
+| --- | --- |
+| Interaction unit | Append-only `AgentBlock` JSONL entries (`SessionStore`) preserving original wording |
+| Permissions | `always_ask`, `always_allow`, and `agent_decides` modes, defaulting to approval for edits, shell commands, subagents, external requests, and history changes |
+| Resource automation | Local CPU load, free memory, and free disk monitoring that scales concurrency down, defers over-budget tasks, enforces timeouts, caps retained output bytes, and limits each session to a configured number of blocks |
+| Parallel safety | Proposed `git worktree add` plans generated without running Git automatically |
+| Repository context | Local, byte- and file-capped repository indexer (`index_repository` / `search_index`) with no network calls |
+| Secret handling | Regex redaction for common credential patterns before recording commands and output blocks |
 
 The permission modes and denylist precedence are informed by Warp's public
 [permissions and profiles documentation](https://docs.warp.dev/agents/cli/permissions-and-profiles/).
@@ -63,6 +64,9 @@ python3 -m project_record.agent_cli context
 
 # Start the interactive local terminal
 python3 -m project_record.terminal
+
+# Build the unified local zipapp
+python3 scripts/build_bundle.py
 
 # Execute one explicitly approved command with safety caps and session logging
 python3 -m project_record.agent_cli run "python3 -m unittest discover -s tests -v" \

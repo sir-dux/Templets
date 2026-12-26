@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict, dataclass, field
+from enum import Enum
 from typing import Any, Iterable, Mapping
 
 from .store import RecordStore, VALID_TAGS
@@ -140,6 +141,177 @@ _SENSITIVE_PATTERNS: tuple[tuple[str, str, str], ...] = (
         r"\b\d{3}-\d{2}-\d{4}\b",
         "Avoid storing or inferring sensitive personal identifiers unless formally authorized.",
     ),
+)
+
+
+class AssessmentStage(Enum):
+    """Stages of the evidence-based dynamic assessment workflow (Spec 3 §5)."""
+
+    DEFINE_QUESTION = "define_question"
+    IDENTIFY_SOURCES = "identify_sources"
+    RECORD_CLAIMS = "record_claims"
+    CLASSIFY_SOURCES = "classify_sources"
+    EVALUATE_EVIDENCE = "evaluate_evidence"
+    FORMULATE_ALTERNATIVES = "formulate_alternatives"
+    COMPARE_EXPLANATIONS = "compare_explanations"
+    RECORD_UNCERTAINTY = "record_uncertainty"
+    PREPARE_DRAFT = "prepare_draft"
+    SUBMIT_FOR_REVIEW = "submit_for_review"
+    INCORPORATE_CORRECTIONS = "incorporate_corrections"
+
+
+class ClaimClassification(Enum):
+    """Classification of a statement's epistemic status (Spec 3 §3)."""
+
+    FACT = "fact"
+    OBSERVATION = "observation"
+    INTERPRETATION = "interpretation"
+    ASSUMPTION = "assumption"
+    CONCLUSION = "conclusion"
+    RECOMMENDATION = "recommendation"
+
+
+@dataclass(frozen=True)
+class RoleDefinition:
+    """One of the three project governance roles (Spec 1 §4)."""
+
+    role_id: str
+    holder: str
+    authority: str
+    responsibilities: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ConsequentialActionCategory:
+    """A category of action requiring explicit human approval (Spec 2 §5.2)."""
+
+    category_id: str
+    name: str
+    description: str
+    requires_approval: bool = True
+
+
+@dataclass(frozen=True)
+class AuthorizationGate:
+    """A control that must be satisfied before an action proceeds (Spec 2 §5.1)."""
+
+    gate_id: str
+    name: str
+    required_approvals: tuple[str, ...]
+    preconditions: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class EvidenceSource:
+    """Metadata for one source used in an assessment (Spec 3 §6.1)."""
+
+    source_id: str
+    source_type: str
+    location: str | None = None
+    author: str | None = None
+    date: str | None = None
+    access_date: str | None = None
+    collection_method: str | None = None
+    limitations: str = ""
+    transformations: str = ""
+
+
+PROJECT_ROLES: tuple[RoleDefinition, ...] = (
+    RoleDefinition(
+        role_id="ROLE-01",
+        holder="Grossi",
+        authority="Human design and approval authority",
+        responsibilities=(
+            "Retain final design authority.",
+            "Approve project decisions and outputs.",
+            "Make final project decisions.",
+        ),
+    ),
+    RoleDefinition(
+        role_id="ROLE-02",
+        holder="Axiom Hive",
+        authority="Governance architecture and technical controls",
+        responsibilities=(
+            "Define governance and technical controls.",
+            "Maintain governance and technical controls.",
+        ),
+    ),
+    RoleDefinition(
+        role_id="ROLE-03",
+        holder="AI Assistant",
+        authority="Advisory and support only",
+        responsibilities=(
+            "Provide analytical assistance.",
+            "Provide research assistance.",
+            "Provide coding assistance.",
+            "Provide documentation assistance.",
+        ),
+    ),
+)
+
+CONSEQUENTIAL_ACTION_CATEGORIES: tuple[ConsequentialActionCategory, ...] = (
+    ConsequentialActionCategory(
+        category_id="CAC-01",
+        name="Final project decision",
+        description="A decision that determines or approves a project direction, design, or output.",
+        requires_approval=True,
+    ),
+    ConsequentialActionCategory(
+        category_id="CAC-02",
+        name="Governance or technical control change",
+        description="A change to rules, structures, or mechanisms that guide or constrain project activities.",
+        requires_approval=True,
+    ),
+    ConsequentialActionCategory(
+        category_id="CAC-03",
+        name="AI-generated material used as project output",
+        description="AI-generated analysis, research, code, or documentation used as a project decision, design, or output.",
+        requires_approval=True,
+    ),
+)
+
+AUTHORIZATION_GATES: tuple[AuthorizationGate, ...] = (
+    AuthorizationGate(
+        gate_id="GATE-01",
+        name="Final design authority",
+        required_approvals=("System Administrator",),
+        preconditions=(
+            "Human administrator has reviewed the proposed design.",
+            "Axiom Hive governance controls have been considered.",
+        ),
+    ),
+    AuthorizationGate(
+        gate_id="GATE-02",
+        name="Consequential action",
+        required_approvals=("System Administrator",),
+        preconditions=(
+            "Action is within the assigned objective and permissions.",
+            "Required gate preconditions are met.",
+        ),
+    ),
+    AuthorizationGate(
+        gate_id="GATE-03",
+        name="Assessment adoption",
+        required_approvals=("System Administrator",),
+        preconditions=(
+            "Assessment has been reviewed by the responsible human.",
+            "Supporting and non-confirming evidence have both been considered.",
+        ),
+    ),
+)
+
+ASSESSMENT_WORKFLOW_STAGES: tuple[tuple[str, str], ...] = (
+    ("1", "Define the assessment question, purpose, scope, audience, and responsible human reviewer."),
+    ("2", "Identify authorized sources and relevant collection limits."),
+    ("3", "Record claims and observations with attribution and context."),
+    ("4", "Classify and index sources and evidence."),
+    ("5", "Evaluate supporting and non-confirming evidence."),
+    ("6", "Formulate plausible alternative explanations independently."),
+    ("7", "Compare explanations using consistent criteria."),
+    ("8", "Record uncertainty, missing information, assumptions, and source limitations."),
+    ("9", "Prepare a structured draft separating evidence from interpretation and recommendation."),
+    ("10", "Submit the draft for human review."),
+    ("11", "Incorporate corrections or new evidence while preserving the prior version and change history."),
 )
 
 

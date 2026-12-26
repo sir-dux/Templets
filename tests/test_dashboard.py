@@ -2,6 +2,7 @@ import json
 import threading
 import unittest
 from pathlib import Path
+from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -29,7 +30,7 @@ class DashboardTests(unittest.TestCase):
         with urlopen(f"http://127.0.0.1:{self.port}{path}") as resp:
             return resp.status, resp.read().decode("utf-8")
 
-    def _post_json(self, path: str, body: dict | str) -> tuple[int, str]:
+    def _post_json(self, path: str, body: dict[str, Any] | str) -> tuple[int, str]:
         raw = (
             body.encode("utf-8")
             if isinstance(body, str)

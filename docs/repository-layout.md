@@ -16,6 +16,8 @@ project_record/
   dashboard.py
   store.py
   terminal.py
+scripts/
+  build_bundle.py
 docs/
   architecture.md
   modules.md

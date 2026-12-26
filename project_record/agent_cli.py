@@ -6,6 +6,7 @@ import argparse
 import json
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 from .agent_system import (
     DEFAULT_COMMAND_DENYLIST,
@@ -82,7 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _print_json(value) -> None:
+def _print_json(value: Any) -> None:
     print(json.dumps(value, ensure_ascii=False, indent=2))
 
 
@@ -149,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
                 "profile": DEFAULT_SAFE_PROFILE.to_dict(),
                 "command_denylist": [
                     {"code": code, "guidance": guidance}
-                    for code, _pattern, guidance in DEFAULT_COMMAND_DENYLIST
+                    for code, _, guidance in DEFAULT_COMMAND_DENYLIST
                 ],
                 "notice": (
                     "Hard denylist and AR-01..AR-12 alignment gates take precedence "
