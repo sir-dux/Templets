@@ -14,7 +14,7 @@ are proposals for review, not approved implementation modules.
 The following module areas are listed as placeholders. Specific modules, their purposes, inputs, outputs, and dependencies are not supplied and are marked pending.
 
 | Module area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Capture module | Proposed | Records source text, provenance, date, identifier, and chronological position. |
 | Clarification module | Proposed | Records open questions and unresolved terms; it must not resolve unanswered items. |
 | Organization module | Proposed | Applies the a-d tags and keeps source text separate from interpretations. |

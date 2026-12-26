@@ -13,7 +13,7 @@ The architecture section is pending administrator supply. No technology stack or
 The following component areas are listed as placeholders. Specific components, their responsibilities, and their relationships are not supplied and are marked pending.
 
 | Component area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Runtime tracks | Pending | Not supplied; whether an in-memory API, persistent workflow, or web task desk exists is not defined. |
 | Data store | Pending | Not supplied; database type, schema, and migration strategy are not defined. |
 | Integrity and audit controls | Pending | Not supplied; hash chaining, versioning, and audit-trail approach are not defined. |

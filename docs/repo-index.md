@@ -7,7 +7,7 @@ This page is the repository index for the templets project. It lists the documen
 ### Documentation index
 
 | Document | Path | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | README | `README.md` | Project overview, setup, roles, and unresolved items |
 | Repository layout | `docs/repository-layout.md` | Directory tree description |
 | Architecture | `docs/architecture.md` | System architecture |
@@ -36,7 +36,7 @@ This page is the repository index for the templets project. It lists the documen
 ### Term definitions
 
 | Term | Definition | Status |
-|---|---|---|
+| --- | --- | --- |
 | Architecture | The high-level structure of a system, including its components and how they relate to one another. | Supplied |
 | Module | A self-contained part of a system with a specific responsibility. | Supplied |
 | Specification | A detailed description of the design, materials, and behavior of a system or component. | Supplied |
@@ -66,7 +66,7 @@ This page is the repository index for the templets project. It lists the documen
 The following terms appear in the source material but are not defined for this project. They are marked pending.
 
 | Term | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Technology stack | Pending | Not supplied; no stack is selected. |
 | Benchmark | Pending | Not supplied; benchmarks and passing criteria are not defined. |
 | Qualification | Pending | Not supplied; the meaning of qualifications is not defined. |

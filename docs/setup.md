@@ -14,7 +14,7 @@ configuration, and a selected stack for a larger application remain pending.
 The following setup areas are listed as placeholders. Specific setup steps are not supplied and are marked pending.
 
 | Setup area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Prerequisites | Pending | Not supplied; required software and versions are not defined. |
 | Repository setup | Pending | Not supplied; how to obtain and initialize the repository is not defined. |
 | Installation | Pending | Not supplied; installation commands and dependency installation are not defined. |

@@ -16,7 +16,7 @@ authority boundary.
 Administrator activities are pending definition for this project. The following activity areas are listed as placeholders.
 
 | Administrator activity area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Approve design changes | Pending | Not supplied; the approval process is not defined. |
 | Select technology stack | Pending | Not supplied; stack selection is out of scope unless separately approved. |
 | Define benchmarks | Pending | Not supplied; benchmarks and passing criteria are not defined. |

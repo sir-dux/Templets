@@ -17,7 +17,7 @@ generating code only when approved, and reviewing technical correctness. These a
 not grant independent authority or replace human approval.
 
 | Engineer activity area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Review architecture | Pending | Not supplied; whether and how engineers review architecture is not defined. |
 | Contribute documentation | Pending | Not supplied; how engineers contribute to documentation is not defined. |
 | Implement code | Pending | Not supplied; code generation and implementation are out of scope unless separately approved. |
@@ -26,6 +26,7 @@ not grant independent authority or replace human approval.
 ### How engineers get started
 
 Engineers should refer to:
+
 - Architecture (`docs/architecture.md`)
 - Modules (`docs/modules.md`)
 - Technical specifications (`docs/specification.md`)

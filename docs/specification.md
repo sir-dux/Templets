@@ -15,7 +15,7 @@ security, performance, or operational targets.
 The following specification areas are listed as placeholders. Specific specifications are not supplied and are marked pending.
 
 | Specification area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Data formats | Pending | Not supplied; data formats and serialization are not defined. |
 | Communication protocols | Pending | Not supplied; protocols and interfaces are not defined. |
 | Integrity and hashing | Pending | Not supplied; hash algorithms and audit chaining are not defined. |

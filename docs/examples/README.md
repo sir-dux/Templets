@@ -13,7 +13,7 @@ Code examples are pending administrator supply. No code examples have been gener
 The following example areas are listed as placeholders. Specific examples are not supplied and are marked pending.
 
 | Example area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Architecture example | Pending | Not supplied; an example illustrating the system architecture is not defined. |
 | Module example | Pending | Not supplied; an example showing module structure is not defined. |
 | Configuration example | Pending | Not supplied; a runnable configuration example is not defined (see `docs/configuration.md` for a non-runnable placeholder). |

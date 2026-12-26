@@ -23,7 +23,7 @@ workflow remains pending.
 The following process areas are listed as placeholders. Specific processes are not supplied and are marked pending.
 
 | Process area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Propose change | Pending | Not supplied; how changes are proposed is not defined. |
 | Review change | Pending | Not supplied; how changes are reviewed is not defined. |
 | Approve change | Pending | Not supplied; how changes are approved is not defined. |

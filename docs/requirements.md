@@ -12,7 +12,7 @@ benchmarks, dependencies, and operating constraints are not supplied or approved
 ### Supplied process requirements
 
 | Identifier | Requirement | Status |
-|---|---|---|
+| --- | --- | --- |
 | FR-1 | Capture original submissions with source and date when available. | Supplied |
 | FR-2 | Assign identifiers and preserve chronological source order. | Supplied |
 | FR-3 | Ask focused questions for unclear or unmeasurable items. | Supplied |
@@ -27,7 +27,7 @@ benchmarks, dependencies, and operating constraints are not supplied or approved
 ### Information tags
 
 | Tag | Meaning | Status |
-|---|---|---|
+| --- | --- | --- |
 | `a` | Initial Topic | Supplied |
 | `b` | Related Topic | Supplied |
 | `c` | Referenced Information | Supplied |
@@ -41,7 +41,7 @@ with rationale, or classification must remain unresolved. A tag does not prove t
 The following requirement areas are listed as placeholders. Specific requirements are not supplied and are marked pending.
 
 | Requirement area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Functional requirements | Pending | Not supplied; what the system should do is not defined. |
 | Non-functional requirements | Pending | Not supplied; quality attributes are not defined. |
 | Safety requirements | Pending | Not supplied; safety and public engineering criteria are not defined. |
@@ -56,7 +56,7 @@ Dependencies are pending administrator supply. No dependencies have been defined
 ### Dependency areas
 
 | Dependency area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Runtime dependencies | Pending | Not supplied; libraries and packages required at runtime are not defined. |
 | Development dependencies | Pending | Not supplied; tools for development and testing are not defined. |
 | Documentation dependencies | Pending | Not supplied; tools for generating documentation are not defined. |

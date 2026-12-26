@@ -17,7 +17,7 @@ distinct roles. That scope remains unresolved.
 User actions are pending administrator supply. No user capabilities have been defined for this project.
 
 | User action area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | View documentation | Pending | Not supplied; which documents users may view is not defined. |
 | Submit input | Pending | Not supplied; whether users can submit input is not defined. |
 | Review decisions | Pending | Not supplied; whether users participate in reviews is not defined. |
@@ -25,6 +25,7 @@ User actions are pending administrator supply. No user capabilities have been de
 ### How users get help
 
 Users should refer to:
+
 - This README (`README.md`)
 - Setup instructions (`docs/setup.md`)
 - Role-based guidance for administrators (`docs/administrators.md`) for questions about access and permissions

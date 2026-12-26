@@ -13,7 +13,7 @@ Configuration settings are pending administrator supply. No configuration settin
 The following configuration areas are listed as placeholders. Specific settings are not supplied and are marked pending.
 
 | Configuration area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Runtime mode | Pending | Not supplied; default bind address and public mode are not defined. |
 | Trusted proxy boundary | Pending | Not supplied; trusted-proxy configuration is not defined. |
 | Database path and permissions | Pending | Not supplied; database file location and restricted permissions are not defined. |

@@ -15,7 +15,7 @@ and succession method require confirmation.
 The following protocol areas are listed as placeholders. Specific protocols are not supplied and are marked pending.
 
 | Protocol area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Administrator succession | Pending | Not supplied; how administrator authority transfers is not defined. |
 | Access transfer | Pending | Not supplied; how access and credentials transfer is not defined. |
 | Documentation handover | Pending | Not supplied; how documentation is handed over is not defined. |

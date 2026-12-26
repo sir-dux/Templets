@@ -26,7 +26,7 @@ and the gate is satisfied.
 The following process areas are listed as placeholders. Specific processes are not supplied and are marked pending.
 
 | Process area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Project planning | Pending | Not supplied; how the project is planned is not defined. |
 | Task tracking | Pending | Not supplied; how tasks are tracked is not defined. |
 | Progress reporting | Pending | Not supplied; how progress is reported is not defined. |

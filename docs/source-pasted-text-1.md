@@ -36,7 +36,7 @@ The supplied text defines these documentation areas:
 ## Tag definitions
 
 | Tag | Supplied meaning |
-|---|---|
+| --- | --- |
 | `a` | Initial Topic |
 | `b` | Related Topic |
 | `c` | Referenced Information |

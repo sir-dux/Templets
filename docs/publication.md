@@ -25,7 +25,7 @@ Before publication, the administrator should confirm:
 The following process areas are listed as placeholders. Specific processes are not supplied and are marked pending.
 
 | Process area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Document release | Pending | Not supplied; how documents are released is not defined. |
 | Versioning | Pending | Not supplied; how documentation versions are assigned is not defined. |
 | Distribution | Pending | Not supplied; how documentation is distributed is not defined. |

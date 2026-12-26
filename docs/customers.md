@@ -16,7 +16,7 @@ customer roles or commitments for this project.
 Customer expectations are pending administrator supply. No customer-facing commitments have been defined for this project.
 
 | Customer area | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Documentation access | Pending | Not supplied; which documents customers may access is not defined. |
 | Support | Pending | Not supplied; how customers receive support is not defined. |
 | Feedback | Pending | Not supplied; how customers provide feedback is not defined. |
@@ -24,6 +24,7 @@ Customer expectations are pending administrator supply. No customer-facing commi
 ### How customers get help
 
 Customers should refer to:
+
 - This README (`README.md`)
 - Role-based guidance for administrators (`docs/administrators.md`) for questions about processes and contacts
 
