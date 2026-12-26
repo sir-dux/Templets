@@ -417,7 +417,9 @@ class ReasoningItem:
     interpretation: str = ""
     related_ids: tuple[str, ...] = ()
     evidence_refs: tuple[str, ...] = ()
+    evidence_limitations: tuple[str, ...] = ()
     notes: str = ""
+    claim_classification: ClaimClassification | None = None
 
     def __post_init__(self) -> None:
         if not self.item_id.strip():
@@ -458,6 +460,8 @@ class CheckFinding:
     message: str
     guidance: str
     pathway_options: tuple[str, ...] = field(default_factory=tuple)
+    consequential_action: bool = False
+    gate_reference: str | None = None
 
     def __post_init__(self) -> None:
         if self.severity not in VALID_SEVERITIES:
@@ -479,6 +483,10 @@ class ReviewPacket:
     summary: dict[str, int]
     administrative_next_steps: list[str]
     notice: str
+    workflow_stage: str = "define_question"
+    authorization_gates: list[dict[str, Any]] = field(default_factory=list)
+    evidence_sources: list[dict[str, Any]] = field(default_factory=list)
+    assessment_question: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -702,6 +710,133 @@ def check_sensitive_patterns(
     return findings
 
 
+def check_authorization_gate(
+    action_category: str,
+    gate_id: str,
+    *,
+    item_id: str | None = None,
+) -> list[CheckFinding]:
+    """Check whether an action satisfies the applicable authorization gate."""
+    findings: list[CheckFinding] = []
+    gate = next((g for g in AUTHORIZATION_GATES if g.gate_id == gate_id), None)
+    if gate is None:
+        findings.append(
+            CheckFinding(
+                code=f"gate:unknown_{gate_id}",
+                rule_id="AR-09",
+                severity="needs_review",
+                item_id=item_id,
+                message=f"Authorization gate '{gate_id}' is not defined.",
+                guidance="Supply the gate definition or request clarification from the administrator.",
+                pathway_options=("Request gate definition from Governance Architecture (Axiom Hive).",),
+                consequential_action=True,
+                gate_reference=gate_id,
+            )
+        )
+        return findings
+    findings.append(
+        CheckFinding(
+            code=f"gate:{gate_id}",
+            rule_id="AR-01",
+            severity="gate_blocked",
+            item_id=item_id,
+            message=f"Action '{action_category}' requires human approval via gate '{gate.name}' ({gate.gate_id}).",
+            guidance=(
+                f"Required approvals: {', '.join(gate.required_approvals)}. "
+                f"Preconditions: {', '.join(gate.preconditions)}."
+            ),
+            pathway_options=(
+                "Route to the System Administrator (Grossi) for documented human approval.",
+                "Do not proceed until gate preconditions are satisfied.",
+            ),
+            consequential_action=True,
+            gate_reference=gate_id,
+        )
+    )
+    return findings
+
+
+def check_evidence_separation(
+    item: ReasoningItem,
+) -> list[CheckFinding]:
+    """Check that facts, observations, interpretations, assumptions, conclusions,
+    and recommendations are clearly distinguished (Spec 3 §8)."""
+    findings: list[CheckFinding] = []
+    if item.claim_classification is None:
+        findings.append(
+            CheckFinding(
+                code="classification:missing",
+                rule_id="AR-11",
+                severity="advisory",
+                item_id=item.item_id,
+                message="Item has no claim classification; fact, observation, interpretation, assumption, conclusion, or recommendation is not distinguished.",
+                guidance="Classify the item using one of: fact, observation, interpretation, assumption, conclusion, recommendation.",
+                pathway_options=(
+                    "Assign ClaimClassification.FACT if verified against identified evidence.",
+                    "Assign ClaimClassification.OBSERVATION if it is a recorded event or condition.",
+                    "Assign ClaimClassification.INTERPRETATION if it explains meaning.",
+                    "Assign ClaimClassification.ASSUMPTION if it is a provisional premise.",
+                    "Assign ClaimClassification.CONCLUSION if it is a reasoned assessment with limitations.",
+                    "Assign ClaimClassification.RECOMMENDATION if it is an option for human review.",
+                ),
+                consequential_action=False,
+            )
+        )
+    elif item.claim_classification == ClaimClassification.RECOMMENDATION:
+        findings.append(
+            CheckFinding(
+                code="recommendation:human_review",
+                rule_id="AR-11",
+                severity="needs_review",
+                item_id=item.item_id,
+                message="Recommendations require human review and authorization before consequential action.",
+                guidance="Present options, practical outcomes, and risks to the designated human approver.",
+                pathway_options=(
+                    "Submit to the System Administrator for approval before acting.",
+                    "Mark as 'proposed' until human review is recorded.",
+                ),
+                consequential_action=True,
+            )
+        )
+    return findings
+
+
+def check_alternative_explanations(
+    items: Iterable[ReasoningItem],
+) -> list[CheckFinding]:
+    """Check that competing hypotheses are stated neutrally and evaluated using
+    consistent criteria (Spec 3 §7)."""
+    findings: list[CheckFinding] = []
+    item_list = list(items)
+    interpretations = [
+        item for item in item_list if item.claim_classification == ClaimClassification.INTERPRETATION
+    ]
+    if len(interpretations) > 1:
+        findings.append(
+            CheckFinding(
+                code="hypothesis:multiple_interpretations",
+                rule_id="AR-11",
+                severity="needs_review",
+                item_id=None,
+                message=(
+                    f"Multiple interpretations detected ({len(interpretations)}). "
+                    "State each alternative separately and neutrally; evaluate against consistent criteria."
+                ),
+                guidance=(
+                    "Document each interpretation independently. "
+                    "Compare evidence for and against each. "
+                    "Leave unresolved if evidence does not distinguish between them."
+                ),
+                pathway_options=(
+                    "Record each interpretation as a separate item with its own evidence.",
+                    "Request administrator clarification if alternatives cannot be distinguished.",
+                ),
+                consequential_action=False,
+            )
+        )
+    return findings
+
+
 def evaluate_text(
     text: str,
     *,
@@ -775,6 +910,8 @@ def evaluate_item(
             )
         )
 
+    findings.extend(check_evidence_separation(item))
+
     if (
         item.governance_category is not None
         and resolved_af[item.governance_category] == "not supplied / unresolved"
@@ -816,6 +953,10 @@ def build_review_packet(
     items: Iterable[ReasoningItem],
     *,
     af_definitions: Mapping[str, str] | None = None,
+    workflow_stage: str = "define_question",
+    authorization_gates: list[dict[str, Any]] | None = None,
+    evidence_sources: list[dict[str, Any]] | None = None,
+    assessment_question: str = "",
 ) -> ReviewPacket:
     """Build an ordered, JSON-serializable review packet for human review."""
     resolved_af = resolve_af_definitions(af_definitions)
@@ -841,8 +982,18 @@ def build_review_packet(
 
         all_findings.extend(evaluate_item(item, af_definitions=resolved_af))
 
-        if item.status in {"open", "proposed", "assumed", "disputed", "unresolved", "pending", "not_supplied"}:
+        if item.status in {
+            "open",
+            "proposed",
+            "assumed",
+            "disputed",
+            "unresolved",
+            "pending",
+            "not_supplied",
+        }:
             unresolved_ids.append(item.item_id)
+
+    all_findings.extend(check_alternative_explanations(ordered))
 
     gate_blocked = any(f.severity == "gate_blocked" for f in all_findings)
     needs_review_count = sum(1 for f in all_findings if f.severity == "needs_review")
@@ -888,6 +1039,10 @@ def build_review_packet(
             "Advisory output only. This module does not authenticate users, grant "
             "permissions, or replace human administrator review and approval."
         ),
+        workflow_stage=workflow_stage,
+        authorization_gates=authorization_gates if authorization_gates else [],
+        evidence_sources=evidence_sources if evidence_sources else [],
+        assessment_question=assessment_question,
     )
 
 
@@ -915,6 +1070,32 @@ def render_agent_context(
     for rule in DEFAULT_ALIGNMENT_RULES:
         lines.append(f"{rule.source_order}. [{rule.rule_id}] {rule.title}: {rule.summary}")
 
+    lines.extend(
+        [
+            "",
+            "## Project Governance Roles (Spec 1 §4)",
+        ]
+    )
+    for role in PROJECT_ROLES:
+        lines.append(f"- [{role.role_id}] {role.holder}: {role.authority}")
+        for resp in role.responsibilities:
+            lines.append(f"  - {resp}")
+    lines.extend(
+        [
+            "",
+            "## Authorization Gates (Spec 2 §5)",
+        ]
+    )
+    for gate in AUTHORIZATION_GATES:
+        lines.append(f"- [{gate.gate_id}] {gate.name}: requires {', '.join(gate.required_approvals)}")
+    lines.extend(
+        [
+            "",
+            "## Consequential Action Categories (Spec 2 §5.2)",
+        ]
+    )
+    for cat in CONSEQUENTIAL_ACTION_CATEGORIES:
+        lines.append(f"- [{cat.category_id}] {cat.name}: {cat.description}")
     lines.extend(
         [
             "",
@@ -972,6 +1153,25 @@ def load_items_from_json(
     for index, raw in enumerate(raw_items, start=1):
         if not isinstance(raw, Mapping):
             raise ValueError(f"Item at index {index - 1} must be a JSON object")
+        raw_classification = raw.get("claim_classification")
+        parsed_classification = None
+        if raw_classification is not None:
+            if isinstance(raw_classification, str):
+                if raw_classification.strip():
+                    try:
+                        parsed_classification = ClaimClassification(raw_classification.strip())
+                    except ValueError as exc:
+                        raise ValueError(
+                            "Invalid claim_classification for item "
+                            f"{raw.get('item_id', index - 1)}: {raw_classification!r}"
+                        ) from exc
+                else:
+                    parsed_classification = None
+            else:
+                raise ValueError(
+                    "Invalid claim_classification for item "
+                    f"{raw.get('item_id', index - 1)}: expected a string or null"
+                )
         items.append(
             ReasoningItem(
                 item_id=str(raw["item_id"]),
@@ -985,7 +1185,9 @@ def load_items_from_json(
                 interpretation=str(raw.get("interpretation", "")),
                 related_ids=tuple(raw.get("related_ids", ())),
                 evidence_refs=tuple(raw.get("evidence_refs", ())),
+                evidence_limitations=tuple(raw.get("evidence_limitations", ())),
                 notes=str(raw.get("notes", "")),
+                claim_classification=parsed_classification,
             )
         )
 
@@ -994,6 +1196,280 @@ def load_items_from_json(
         raise ValueError("'af_definitions' must be a JSON object when provided")
     resolved_af = resolve_af_definitions(raw_af)
     return items, resolved_af
+
+
+def render_governance_context() -> str:
+    """Render governance role, authorization gate, and consequential action context."""
+    lines = [
+        "# Project Governance and Authority Context",
+        "",
+        "## Roles",
+    ]
+    for role in PROJECT_ROLES:
+        lines.append(f"- [{role.role_id}] {role.holder} — {role.authority}")
+        for resp in role.responsibilities:
+            lines.append(f"  - {resp}")
+    lines.extend(
+        [
+            "",
+            "## Authorization Gates",
+        ]
+    )
+    for gate in AUTHORIZATION_GATES:
+        lines.append(f"- [{gate.gate_id}] {gate.name}")
+        lines.append(f"  Required approvals: {', '.join(gate.required_approvals)}")
+        lines.append(f"  Preconditions: {', '.join(gate.preconditions)}")
+    lines.extend(
+        [
+            "",
+            "## Consequential Action Categories",
+        ]
+    )
+    for cat in CONSEQUENTIAL_ACTION_CATEGORIES:
+        lines.append(f"- [{cat.category_id}] {cat.name}")
+        lines.append(f"  {cat.description}")
+    lines.append("")
+    lines.append("The AI Assistant operates in an advisory and support role only;")
+    lines.append("final design and approval authority remains with the System Administrator.")
+    return "\n".join(lines)
+
+
+def record_evidence_source(
+    source_id: str,
+    source_type: str,
+    *,
+    location: str | None = None,
+    author: str | None = None,
+    date: str | None = None,
+    access_date: str | None = None,
+    collection_method: str | None = None,
+    limitations: str = "",
+    transformations: str = "",
+) -> EvidenceSource:
+    """Record metadata for one source used in an assessment (Spec 3 §6.1)."""
+    return EvidenceSource(
+        source_id=source_id,
+        source_type=source_type,
+        location=location,
+        author=author,
+        date=date,
+        access_date=access_date,
+        collection_method=collection_method,
+        limitations=limitations,
+        transformations=transformations,
+    )
+
+
+def _assessment_item_entry(item: ReasoningItem) -> dict[str, Any]:
+    """Return a JSON-friendly, traceable item entry for assessment output."""
+    return {
+        "item_id": item.item_id,
+        "original_wording": item.original_wording,
+        "source": item.source,
+        "chronological_position": item.chronological_position,
+        "status": item.status,
+        "information_tag": item.information_tag,
+        "governance_category": item.governance_category,
+        "claim_classification": (
+            item.claim_classification.value if item.claim_classification else "uncertain"
+        ),
+        "interpretation": item.interpretation,
+        "related_ids": list(item.related_ids),
+        "evidence_refs": list(item.evidence_refs),
+        "evidence_limitations": list(item.evidence_limitations),
+    }
+
+
+def build_assessment_output(
+    items: Iterable[ReasoningItem],
+    *,
+    assessment_question: str,
+    scope: str,
+    workflow_stage: str = "define_question",
+    evidence_sources: list[EvidenceSource] | None = None,
+    authorization_gates: list[dict[str, Any]] | None = None,
+    af_definitions: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Build a structured assessment output separating evidence from
+    interpretation and recommendation (Spec 3 §8)."""
+    valid_stages = frozenset(stage.value for stage in AssessmentStage)
+    if workflow_stage not in valid_stages:
+        raise ValueError(
+            f"Invalid workflow_stage {workflow_stage!r}; "
+            f"expected one of {sorted(valid_stages)}"
+        )
+
+    resolved_af = resolve_af_definitions(af_definitions)
+    ordered = sorted(items, key=lambda item: (item.chronological_position, item.item_id))
+
+    all_findings: list[CheckFinding] = []
+    for item in ordered:
+        all_findings.extend(evaluate_item(item, af_definitions=resolved_af))
+    alternative_findings = check_alternative_explanations(ordered)
+    all_findings.extend(alternative_findings)
+
+    facts: list[dict[str, Any]] = []
+    observations: list[dict[str, Any]] = []
+    interpretations: list[dict[str, Any]] = []
+    assumptions: list[dict[str, Any]] = []
+    conclusions: list[dict[str, Any]] = []
+    recommendations: list[dict[str, Any]] = []
+    uncertain: list[dict[str, Any]] = []
+
+    for item in ordered:
+        entry = _assessment_item_entry(item)
+        if item.claim_classification == ClaimClassification.FACT:
+            facts.append(entry)
+        elif item.claim_classification == ClaimClassification.OBSERVATION:
+            observations.append(entry)
+        elif item.claim_classification == ClaimClassification.INTERPRETATION:
+            interpretations.append(entry)
+        elif item.claim_classification == ClaimClassification.ASSUMPTION:
+            assumptions.append(entry)
+        elif item.claim_classification == ClaimClassification.CONCLUSION:
+            conclusions.append(entry)
+        elif item.claim_classification == ClaimClassification.RECOMMENDATION:
+            recommendations.append(entry)
+        else:
+            uncertain.append(entry)
+
+    gate_blocked = any(f.severity == "gate_blocked" for f in all_findings)
+    unresolved_ids = [
+        item.item_id
+        for item in ordered
+        if item.status
+        in {
+            "open",
+            "proposed",
+            "assumed",
+            "disputed",
+            "unresolved",
+            "pending",
+            "not_supplied",
+        }
+    ]
+
+    classification_counts = {claim.value: 0 for claim in ClaimClassification}
+    for item in ordered:
+        if item.claim_classification is not None:
+            classification_counts[item.claim_classification.value] += 1
+    classification_counts["uncertain"] = len(uncertain)
+
+    evidence_source_list = (
+        [asdict(source) for source in evidence_sources] if evidence_sources else []
+    )
+    source_collection_limitations = [
+        {
+            "source_id": source.source_id,
+            "limitations": source.limitations,
+        }
+        for source in (evidence_sources or [])
+        if source.limitations.strip()
+    ]
+
+    evidence_supporting_claims = [
+        {
+            "item_id": item.item_id,
+            "classification": (
+                item.claim_classification.value
+                if item.claim_classification
+                else "uncertain"
+            ),
+            "original_wording": item.original_wording,
+            "evidence_refs": list(item.evidence_refs),
+        }
+        for item in ordered
+        if item.evidence_refs
+    ]
+    non_confirming_or_contradictory_evidence = [
+        {
+            "item_id": item.item_id,
+            "classification": (
+                item.claim_classification.value
+                if item.claim_classification
+                else "uncertain"
+            ),
+            "original_wording": item.original_wording,
+            "evidence_limitations": list(item.evidence_limitations),
+        }
+        for item in ordered
+        if item.evidence_limitations
+    ]
+
+    gate_refs = sorted(
+        {finding.gate_reference for finding in all_findings if finding.gate_reference}
+    )
+    required_approvals = [
+        "System Administrator (Grossi) approval required for consequential decisions."
+    ]
+    for gate_ref in gate_refs:
+        required_approvals.append(
+            f"Gate {gate_ref} must be satisfied before the associated action."
+        )
+
+    gates = (
+        [asdict(gate) for gate in authorization_gates]
+        if authorization_gates is not None
+        else [asdict(gate) for gate in AUTHORIZATION_GATES]
+    )
+
+    return {
+        "assessment_question": assessment_question,
+        "scope": scope,
+        "workflow_stage": workflow_stage,
+        "executive_summary": {
+            "items_reviewed": len(ordered),
+            "unresolved_items": len(unresolved_ids),
+            "classification_counts": classification_counts,
+            "evidence_sources": len(evidence_source_list),
+            "recommendations": len(recommendations),
+            "gate_blocked": gate_blocked,
+            "notice": (
+                "Assistive output only; final decisions remain with the System "
+                "Administrator."
+            ),
+        },
+        "sources_reviewed": evidence_source_list,
+        "source_collection_limitations": source_collection_limitations,
+        "facts_and_observations": {
+            "facts": facts,
+            "observations": observations,
+            "uncertain": uncertain,
+        },
+        "claims_and_attribution": [
+            _assessment_item_entry(item) for item in ordered
+        ],
+        "interpretations_and_alternatives": {
+            "interpretations": interpretations,
+            "alternative_review": [asdict(finding) for finding in alternative_findings],
+            "comparison_status": (
+                "unresolved: multiple interpretations require explicit criteria "
+                "and evidence; no comparison criteria were supplied"
+                if alternative_findings
+                else "not applicable: fewer than two interpretations"
+            ),
+        },
+        "assumptions": assumptions,
+        "evidence_supporting_claims": evidence_supporting_claims,
+        "non_confirming_or_contradictory_evidence": (
+            non_confirming_or_contradictory_evidence
+        ),
+        "unresolved_questions_and_uncertainty": unresolved_ids,
+        "conclusions": conclusions,
+        "recommendations_for_human_review": recommendations,
+        "required_approvals_or_decision_points": required_approvals,
+        "authorization_gates": gates,
+        "version_and_change_information": {
+            "rules_version": "0.1.0-proposed",
+            "spec_alignment": "Spec 1 Governance, Spec 2 Authority/Agent Operations, Spec 3 Evidence-Based Assessment",
+        },
+        "gate_blocked": gate_blocked,
+        "findings": [asdict(finding) for finding in all_findings],
+        "notice": (
+            "Assistive output only. Final decisions remain with the System "
+            "Administrator; recommendations require human review before action."
+        ),
+    }
 
 
 def persist_review_packet(

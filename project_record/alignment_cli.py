@@ -4,17 +4,25 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
 from .alignment import (
+    ASSESSMENT_WORKFLOW_STAGES,
+    AUTHORIZATION_GATES,
+    CONSEQUENTIAL_ACTION_CATEGORIES,
     DEFAULT_ALIGNMENT_RULES,
+    PROJECT_ROLES,
     ReasoningItem,
+    build_assessment_output,
     build_review_packet,
     evaluate_text,
     load_items_from_json,
     persist_review_packet,
+    record_evidence_source,
     render_agent_context,
+    render_governance_context,
 )
 from .store import RecordStore
 
@@ -52,6 +60,43 @@ def build_parser() -> argparse.ArgumentParser:
     subcommands.add_parser(
         "demo", help="Run an in-memory illustrative example without writing files"
     )
+
+    roles = subcommands.add_parser(
+        "roles", help="Print project governance roles and responsibilities"
+    )
+
+    gates = subcommands.add_parser(
+        "gates", help="Print authorization gates and consequential action categories"
+    )
+
+    assess = subcommands.add_parser(
+        "assess",
+        help="Run a structured assessment workflow and output structured results",
+    )
+    assess.add_argument("input_file", help="Path to JSON input file with items")
+    assess.add_argument(
+        "--question",
+        help="Assessment question being addressed",
+    )
+    assess.add_argument(
+        "--scope",
+        help="Scope of the assessment",
+    )
+    assess.add_argument(
+        "--stage",
+        default="define_question",
+        help="Current assessment workflow stage",
+    )
+
+    evidence = subcommands.add_parser(
+        "evidence",
+        help="Record metadata for one evidence source",
+    )
+    evidence.add_argument("source_id", help="Source identifier")
+    evidence.add_argument("source_type", help="Type of source")
+    evidence.add_argument("--location", default=None)
+    evidence.add_argument("--author", default=None)
+    evidence.add_argument("--date", default=None)
     return parser
 
 
@@ -125,6 +170,51 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "demo":
         packet = build_review_packet(_demo_items())
         _print_json(packet.to_dict())
+        return 0
+
+    if args.command == "roles":
+        _print_json(
+            [asdict(role) for role in PROJECT_ROLES],
+        )
+        return 0
+
+    if args.command == "gates":
+        _print_json(
+            {
+                "authorization_gates": [asdict(gate) for gate in AUTHORIZATION_GATES],
+                "consequential_action_categories": [
+                    asdict(cat) for cat in CONSEQUENTIAL_ACTION_CATEGORIES
+                ],
+            }
+        )
+        return 0
+
+    if args.command == "assess":
+        data = json.loads(Path(args.input_file).read_text(encoding="utf-8"))
+        items, af_definitions = load_items_from_json(data)
+        try:
+            output = build_assessment_output(
+                items,
+                assessment_question=args.question or "",
+                scope=args.scope or "",
+                workflow_stage=args.stage,
+                af_definitions=af_definitions,
+            )
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}), file=sys.stderr)
+            return 2
+        _print_json(output)
+        return 0
+
+    if args.command == "evidence":
+        source = record_evidence_source(
+            source_id=args.source_id,
+            source_type=args.source_type,
+            location=args.location,
+            author=args.author,
+            date=args.date,
+        )
+        _print_json(asdict(source))
         return 0
 
     return 1
