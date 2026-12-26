@@ -1,0 +1,8 @@
+[project]
+name = "project-record-review"
+version = "0.1.0"
+description = "Append-oriented project record and administrator review workflow"
+requires-python = ">=3.10"
+
+[project.scripts]
+project-record = "project_record.cli:main"

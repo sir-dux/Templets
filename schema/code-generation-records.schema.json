@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Code Generation Records Record",
+  "description": "JSON implementation schema for structured code-generation records. Fields with no supplied values are marked as pending/not supplied per the project brief.",
+  "type": "object",
+  "required": ["identifier", "decisionStatement", "status"],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Unique identifier for the code-generation record.",
+      "status": "supplied"
+    },
+    "decisionStatement": {
+      "type": "string",
+      "description": "Statement of the code-generation decision.",
+      "status": "supplied"
+    },
+    "source": {
+      "type": "string",
+      "description": "Source of the decision (file, discussion, or other identified source).",
+      "status": "pending/not supplied"
+    },
+    "dateOrTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date or timestamp when the decision was recorded.",
+      "status": "pending/not supplied"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["proposed", "approved", "rejected", "deferred"],
+      "description": "Status of the code-generation decision.",
+      "status": "supplied"
+    },
+    "linkedRequirements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Identifiers of linked requirement records.",
+      "status": "pending/not supplied"
+    },
+    "rationale": {
+      "type": "string",
+      "description": "Rationale for the code-generation decision.",
+      "status": "pending/not supplied"
+    },
+    "alternativesConsidered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alternative": {
+            "type": "string"
+          },
+          "reasonNotSelected": {
+            "type": "string"
+          }
+        },
+        "required": ["alternative", "reasonNotSelected"],
+        "additionalProperties": false
+      },
+      "description": "Alternatives considered and reasons not selected.",
+      "status": "pending/not supplied"
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Risks associated with the decision.",
+      "status": "pending/not supplied"
+    },
+    "mitigations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Mitigations for identified risks.",
+      "status": "pending/not supplied"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Identifiers of dependent records.",
+      "status": "pending/not supplied"
+    },
+    "decisionOwner": {
+      "type": "string",
+      "description": "Person who owns the decision.",
+      "status": "pending/not supplied"
+    },
+    "authorizedApprover": {
+      "type": "string",
+      "description": "Person with authority to approve the code-generation decision.",
+      "status": "pending/not supplied"
+    },
+    "approvalMethod": {
+      "type": "string",
+      "description": "Method used for approval.",
+      "status": "pending/not supplied"
+    },
+    "approvalDate": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date of approval, when established.",
+      "status": "pending/not supplied"
+    },
+    "changeHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "change": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          }
+        },
+        "required": ["timestamp", "change", "author"],
+        "additionalProperties": false
+      },
+      "description": "Traceable change history for the code-generation record.",
+      "status": "pending/not supplied"
+    }
+  },
+  "additionalProperties": false,
+  "notes": [
+    "This schema is not an approved machine-readable schema until the administrator approves it.",
+    "Code generation is out of scope unless separately approved per section 4.2.",
+    "Fields marked pending/not supplied have no supplied values and must not be guessed."
+  ]
+}

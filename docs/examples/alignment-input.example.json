@@ -1,0 +1,34 @@
+{
+  "af_definitions": {
+    "A": "not supplied / unresolved",
+    "B": "not supplied / unresolved",
+    "C": "not supplied / unresolved",
+    "D": "not supplied / unresolved",
+    "E": "not supplied / unresolved",
+    "F": "not supplied / unresolved"
+  },
+  "items": [
+    {
+      "item_id": "sample-1",
+      "original_wording": "Human administrators retain decision, approval, and release authority.",
+      "source": "Illustrative example input #1",
+      "chronological_position": 1,
+      "information_tag": "a",
+      "governance_category": "A",
+      "record_kind": "source_material",
+      "status": "supplied",
+      "interpretation": "The software prototype supports review and does not make final decisions."
+    },
+    {
+      "item_id": "sample-2",
+      "original_wording": "What are the approved definitions for categories A through F?",
+      "source": "Illustrative example input #2",
+      "chronological_position": 2,
+      "information_tag": "b",
+      "record_kind": "question",
+      "status": "open",
+      "related_ids": ["sample-1"],
+      "notes": "Keep unresolved until an administrator supplies definitions."
+    }
+  ]
+}

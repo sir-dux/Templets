@@ -1,0 +1,144 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Project Requirements Record",
+  "description": "JSON implementation schema for structured project requirements records. Fields with no supplied values are marked as pending/not supplied per the project brief.",
+  "type": "object",
+  "required": ["identifier", "originalWorded", "status"],
+  "properties": {
+    "identifier": {
+      "type": "string",
+      "description": "Unique identifier for the requirement record.",
+      "status": "supplied"
+    },
+    "originalWorded": {
+      "type": "string",
+      "description": "Original wording of the requirement, preserved unchanged.",
+      "status": "supplied"
+    },
+    "source": {
+      "type": "string",
+      "description": "Source of the requirement (file, discussion, or other identified source).",
+      "status": "pending/not supplied"
+    },
+    "dateOrTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date or timestamp when the requirement was recorded.",
+      "status": "pending/not supplied"
+    },
+    "organizedRequirementStatement": {
+      "type": "string",
+      "description": "Organized requirement statement, separate from interpretation.",
+      "status": "pending/not supplied"
+    },
+    "interpretation": {
+      "type": "string",
+      "description": "Separate interpretation of the requirement, distinct from original wording.",
+      "status": "pending/not supplied"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["confirmed", "proposed", "assumed", "disputed", "unresolved"],
+      "description": "Status of the requirement.",
+      "status": "supplied"
+    },
+    "rationale": {
+      "type": "string",
+      "description": "Rationale for the requirement and its status.",
+      "status": "pending/not supplied"
+    },
+    "relatedQuestions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Identifiers of related question records.",
+      "status": "pending/not supplied"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Identifiers of dependent requirements or records.",
+      "status": "pending/not supplied"
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Identifiers of conflicting requirements or records.",
+      "status": "pending/not supplied"
+    },
+    "verificationMethod": {
+      "type": "string",
+      "description": "Method used to verify the requirement, if defined.",
+      "status": "pending/not supplied"
+    },
+    "evidenceReferences": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "References to supporting or challenging evidence.",
+      "status": "pending/not supplied"
+    },
+    "approvalStatus": {
+      "type": "string",
+      "enum": ["proposed", "approved", "rejected", "deferred"],
+      "description": "Approval status of the requirement.",
+      "status": "pending/not supplied"
+    },
+    "approvalRecord": {
+      "type": "object",
+      "description": "Approval record, if established. Includes who approved, how, and when.",
+      "properties": {
+        "approver": {
+          "type": "string",
+          "description": "Person who gave approval."
+        },
+        "method": {
+          "type": "string",
+          "description": "Approval method used."
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date of approval."
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "status": "pending/not supplied"
+    },
+    "changeHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "change": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          }
+        },
+        "required": ["timestamp", "change", "author"],
+        "additionalProperties": false
+      },
+      "description": "Traceable change history for the requirement record.",
+      "status": "pending/not supplied"
+    }
+  },
+  "additionalProperties": false,
+  "notes": [
+    "This schema is not an approved machine-readable schema until the administrator approves it.",
+    "Fields marked pending/not supplied have no supplied values and must not be guessed.",
+    "No technology stack or code generation is implied by this schema."
+  ]
+}

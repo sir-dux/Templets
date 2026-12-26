@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Documentation Structure (Specification Reference)",
+  "description": "Reference/enforcement schema for the 8-section documentation structure defined in the specification. This is a reference schema and is not an approved machine-readable schema until administrator sign-off.",
+  "type": "object",
+  "required": ["documentation"],
+  "properties": {
+    "documentation": {
+      "type": "object",
+      "required": ["title", "sections"],
+      "properties": {
+        "title": { "type": "string" },
+        "language": { "type": "string" },
+        "clarityLevel": { "type": "string" },
+        "sections": {
+          "type": "array",
+          "minItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "requiredContent"],
+            "properties": {
+              "id": { "type": "integer", "minimum": 1, "maximum": 8 },
+              "name": { "type": "string" },
+              "requiredContent": { "type": "array", "items": { "type": "string" } },
+              "roles": { "type": "array" }
+            },
+            "additionalProperties": true
+          }
+        },
+        "enforcementRules": { "type": "object" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "notes": [
+    "This schema encodes the 8-section documentation structure from the specification.",
+    "It is a reference/enforcement schema and is not approved until the administrator approves it.",
+    "No technology stack or application code is implied."
+  ]
+}

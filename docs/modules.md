@@ -1,0 +1,42 @@
+# Modules
+
+## Module documentation
+
+This section describes the modules for the templets project.
+
+### Module overview
+
+The supplied source proposes a record-management framework. The module descriptions below
+are proposals for review, not approved implementation modules.
+
+### Module list
+
+The following module areas are listed as placeholders. Specific modules, their purposes, inputs, outputs, and dependencies are not supplied and are marked pending.
+
+| Module area | Status | Notes |
+|---|---|---|
+| Capture module | Proposed | Records source text, provenance, date, identifier, and chronological position. |
+| Clarification module | Proposed | Records open questions and unresolved terms; it must not resolve unanswered items. |
+| Organization module | Proposed | Applies the a-d tags and keeps source text separate from interpretations. |
+| Validation module | Proposed | Displays records and changes for administrator review. |
+| History module | Proposed | Appends changes and preserves traceability. |
+| Approval module | Proposed | Records named approver, method, date, and review status. |
+| Language module | Proposed | Checks clarity and restricted terms without rewriting source text. |
+| Evidence module | Proposed | Links source material and supporting or conflicting evidence. |
+| CLI module | Implemented prototype | Provides create, list, review, history, update, and approval commands. |
+| Web module | Pending | A web interface is not supplied or approved. |
+
+### Inter-module relationships
+
+Relationships between modules are not supplied and are marked pending.
+
+### Constraints
+
+- Do not define module structure without administrator supply.
+- Mark all unsupplied module details as pending, unresolved, or not supplied.
+
+## Related documentation
+
+- Architecture: `docs/architecture.md`
+- Technical specifications: `docs/specification.md`
+- Configuration: `docs/configuration.md`
